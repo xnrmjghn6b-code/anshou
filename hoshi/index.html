@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0c1220"><meta name="apple-mobile-web-app-title" content="論点の星図">
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="apple-touch-icon.png">
+<title>論点の星図</title></head>
+<body style="margin:0;background:#0c1220;color:#eaf0fa;font:14px/1.65 system-ui,sans-serif">
+<div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;padding:16px;z-index:9;background:#0c1220"></div>
+<script>
+"use strict";
+/* 起動係：星図のプログラムもデータも公開ページに入れず、非公開の置き場から鍵で読む（暗唱アプリの boot.js と同じ考え方）。
+   読んだデータはこの端末の中に残し、変わったときだけ読み直す。成績も置き場も「読むだけ」で書き込まない。 */
+(function(){
+  const CKEY = "gomo_anshou_cloud_v1", PATH = "hoshi_app.json";
+  const BASE = "https://api.github.com/repos/xnrmjghn6b-code/anshou-progress/contents/";
+  let conf = {}; try{ conf = JSON.parse(localStorage.getItem(CKEY) || "{}"); }catch(e){}
+  const box = document.getElementById("boot");
+  const say = t => { box.textContent = t; };
+  function db(){ return new Promise((ok, ng) => { const r = indexedDB.open("gomo_hoshi_data", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); }); }
+  async function getCache(){ try{ const d = await db(); return await new Promise((ok, ng) => { const q = d.transaction("kv").objectStore("kv").get("hoshi"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ng(q.error); }); }catch(e){ return null; } }
+  async function setCache(v){ try{ const d = await db(); await new Promise((ok, ng) => { const t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(v, "hoshi"); t.oncomplete = ok; t.onerror = () => ng(t.error); }); }catch(e){} }
+  async function get(path, accept, ms){ const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
+    try{ const r = await fetch(BASE + path + "?t=" + Date.now(), { cache:"no-store", signal:ac.signal, headers:{ "Authorization":"Bearer " + conf.token, "Accept":accept, "X-GitHub-Api-Version":"2022-11-28" } });
+      if(!r.ok){ const e = new Error("HTTP " + r.status); e.status = r.status; throw e; } return await r.text(); }finally{ clearTimeout(tm); } }
+  let started = false;
+  function check(text){ const d = JSON.parse(text); if(!d || !d.js || !d.data || !Array.isArray(d.data.nodes)) throw new Error("データの形が違う"); return d; }
+  function start(text){ if(started) return; const d = check(text); started = true; window.__HOSHI_DATA = d.data;
+    const st = document.createElement("style"); st.textContent = d.css; document.head.appendChild(st);
+    box.insertAdjacentHTML("beforebegin", d.body); box.remove();
+    const s = document.createElement("script"); s.textContent = d.js; document.body.appendChild(s); }
+  function askKey(why){ box.innerHTML = '<div style="max-width:420px;padding:18px;border:1px solid #2c3a55;border-radius:12px;background:#151d2f"><b>鍵を1回だけ貼ってください</b><div id="bm" style="font-size:13px;color:#9fb0c9;margin:6px 0 10px"></div><input id="bt" type="password" autocomplete="off" placeholder="github_pat_…" style="width:100%;font-size:16px;padding:8px;border-radius:8px;border:1px solid #2c3a55;background:#0c1220;color:#fff"><button id="bg" style="margin-top:10px;padding:8px 18px;border-radius:8px;border:1px solid #ffd166;background:none;color:#fff">開く</button></div>';
+    document.getElementById("bm").textContent = why;
+    document.getElementById("bg").onclick = () => { const v = document.getElementById("bt").value.trim(); if(!v) return; conf.token = v;
+      let keep = {}; try{ keep = JSON.parse(localStorage.getItem(CKEY) || "{}"); }catch(e){}
+      try{ localStorage.setItem(CKEY, JSON.stringify(Object.assign({ owner:"xnrmjghn6b-code", repo:"anshou-progress", path:"progress.json" }, keep, { token:v }))); }catch(e){} run(); }; }
+  async function run(){ say("星図を読んでいます…"); const c = await Promise.race([getCache(), new Promise(r => setTimeout(() => r(null), 3000))]);  /* 保存場所が返事をしなくても止まらない */
+    if(!conf.token){ if(c){ try{ start(c.text); return; }catch(e){} } askKey("この端末にはまだ鍵がありません。暗唱アプリで使っている鍵を貼ってください。鍵はこの端末の中だけに残ります。"); return; }
+    try{ const f = JSON.parse(await get("", "application/vnd.github+json", c ? 6000 : 20000)).find(x => x.name === PATH); if(!f) throw new Error("星図のデータがまだありません");
+      if(c && c.sha === f.sha){ start(c.text); return; }
+      const text = await get(PATH, "application/vnd.github.raw+json", 90000); check(text); setCache({ sha:f.sha, text }); start(text);
+    }catch(e){ if(started) throw e; if(c){ try{ start(c.text); return; }catch(e2){} }
+      if([401,403,404].includes(e.status)) askKey("この鍵では読めません（" + e.message + "）。貼り直してください。"); else say("データを読めません（" + e.message + "）。電波を確かめて、開き直してください。"); } }
+  run();
+})();
+</script></body></html>
