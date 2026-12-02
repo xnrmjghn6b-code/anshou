@@ -1,0 +1,18 @@
+{
+ "id": "/anshou/hoshi/",
+ "name": "論点の星図",
+ "short_name": "論点の星図",
+ "start_url": "/anshou/hoshi/",
+ "scope": "/anshou/hoshi/",
+ "display": "standalone",
+ "background_color": "#0c1220",
+ "theme_color": "#0c1220",
+ "lang": "ja",
+ "icons": [
+  {
+   "src": "apple-touch-icon.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}
