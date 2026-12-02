@@ -1,0 +1,2205 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<!-- スマホのブラウザが古い版を握り続けないようにする（2026-08-06）。
+     GitHub Pages は HTTP ヘッダを設定できないので meta で頼むしかなく、
+     これだけでは確実ではない。最新を確実に見るには URL 末尾の ?v=… を使う
+     （publish_pages.py が実行のたびに表示する）。 -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="theme-color" content="#f4f5f7">
+<meta name="apple-mobile-web-app-title" content="論証暗唱">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<title>論証暗唱</title>
+</head>
+<body>
+<style>
+  /* 六法・判例集の紙面から採った配色。地は冷たい紙、差し色は藍、警告だけ朱。
+     本文は明朝（法律文書の書体）、ラベルと数字はゴシックで役割を分ける。 */
+  :root{
+    --bg:#f4f5f7; --fg:#15171c; --dim:#61656e; --line:#dcdfe5; --card:#fdfdfe;
+    --accent:#2f4b7c; --accent-soft:#e6ebf4; --onaccent:#fff;
+    --hole:#eef2f8; --holeline:#2f4b7c; --ok:#2c6146; --ng:#a2352a; --em:#a8352a; --ans:#c62828;
+    --hl:#ffe07a;
+    --mid:#8a6410; --okbg:#eef5f1; --midbg:#fbf4e4; --ngbg:#fbeeec; --dot:#b8621a;
+    color-scheme:light;
+  }
+  /* ⚠️ 端末やビューアの設定（prefers-color-scheme）では切り替えない
+     （2026-07-30 こもごもさん指示：端末がダークでも紙の色のまま出す）。
+     暗くするのは、ヘッダーの 🌙 を自分で押したときだけ（2026-08-08 追加）。 */
+  :root[data-theme=light]{
+    --bg:#f4f5f7; --fg:#15171c; --dim:#61656e; --line:#dcdfe5; --card:#fdfdfe;
+    --accent:#2f4b7c; --accent-soft:#e6ebf4; --onaccent:#fff;
+    --hole:#eef2f8; --holeline:#2f4b7c; --ok:#2c6146; --ng:#a2352a; --em:#a8352a; --ans:#c62828;
+    --hl:#ffe07a;
+    --mid:#8a6410; --okbg:#eef5f1; --midbg:#fbf4e4; --ngbg:#fbeeec; --dot:#b8621a;
+    color-scheme:light;
+  }
+  /* 夜の紙。地と札を真っ黒にせず、藍と朱は暗い地の上で読める明るさまで持ち上げる。
+     役割（地＝紙／差し色＝藍／答えと警告＝朱）は明るいほうと同じに保つ。 */
+  :root[data-theme=dark]{
+    --bg:#14161a; --fg:#e7e8ec; --dim:#9aa1ad; --line:#2c313a; --card:#1b1f25;
+    --accent:#93b4e6; --accent-soft:#222b3a; --onaccent:#11151b;
+    --hole:#232a36; --holeline:#93b4e6; --ok:#72c39a; --ng:#e8887a; --em:#eb9a8e; --ans:#ff9c92;
+    /* 暗い地では黄色が沈む（不透明だと茶色・半透明でも濁る）ので色相を変えた
+       （2026-09-09 こもごもさん指示「黄色じゃない方がいい」）。
+       空いている色相は紫だけ——青は差し色（--accent）、赤は答えと強調（--ans/--em）、
+       緑は正解（--ok）、黄土は途中（--mid）で既に使っている */
+    --hl:rgba(129,140,248,.44);
+    --mid:#d8ad52; --okbg:#1c2a24; --midbg:#2a2518; --ngbg:#2d1f1d; --dot:#dd9155;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font-family:"Hiragino Mincho ProN","Yu Mincho",YuMincho,"Noto Serif JP","Times New Roman",serif;
+    line-height:1.9;-webkit-text-size-adjust:100%}
+  .dim,.meta,.pill,.glabel,th,td,button,textarea,h1{
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+  th,td,.big,.grades button{font-variant-numeric:tabular-nums}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  /* 下端のヒント列に隠れないだけの余白を取る（列が折り返して高くなっても追従する） */
+  .wrap{max-width:44rem;margin:0 auto;padding:1rem 1rem calc(var(--railh, 3rem) + 3rem)}
+  /* タブレット（iPad）では画面に対して本文の面積が小さすぎた（2026-08-06 こもごもさん報告）。
+     字の大きさ（rem の基準）と本文の横幅を一段上げて、紙面を画面に見合う大きさにする。
+     rem 基準を上げるので、ボタン・判定・目次も同じ比率で大きくなる。 */
+  @media (min-width:46rem){
+    html{font-size:19px}
+    .wrap{max-width:52rem;padding:1.2rem 1.4rem calc(var(--railh, 3rem) + 3rem)}
+    .railpanel .wrapin{max-width:52rem}
+  }
+  /* 横向きの大きいiPad・PCでは、もう一段だけ広げる（長すぎる行は逆に読みにくいので上限を置く） */
+  @media (min-width:70rem){
+    html{font-size:20px}
+    .wrap{max-width:56rem}
+    .railpanel .wrapin{max-width:56rem}
+  }
+  header{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;
+    padding:.2rem 0 .8rem;border-bottom:1px solid var(--line);margin-bottom:1rem}
+  h1{font-size:1.05rem;margin:0;letter-spacing:.04em}
+  .grow{flex:1}
+  .dim{color:var(--dim);font-size:.82rem;letter-spacing:.02em}
+  button{font-family:inherit;font-size:1rem;color:var(--fg);background:var(--card);
+    border:1px solid var(--line);border-radius:.5rem;padding:.55rem .9rem;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);color:var(--onaccent);border-color:var(--accent);
+    font-weight:600}
+  button.link{background:none;border:none;color:var(--dim);text-decoration:underline;
+    padding:.2rem .3rem;font-size:.82rem}
+  /* 記号だけのボタン（明暗の切り替え）。下線を消し、字より一回り大きく置く */
+  button.glyph{text-decoration:none;font-size:1rem;line-height:1;padding:.2rem .25rem;
+    width:1.6em;text-align:center}
+  button.glyph:hover{color:var(--accent)}
+  /* 同期の合図。絵文字ではなく単色の記号にする（2026-08-08 こもごもさん指示・第2弾）。
+     幅を1文字ぶんに固定してあるので、記号が変わってもヘッダーは動かない。
+     ○＝待機／◐＝通信中（回る）／✓＝保存済み／✕＝失敗。形だけでも区別できる */
+  .sync{display:inline-block;width:1.1em;text-align:center;font-size:.88rem;line-height:1;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+  .sync.idle{color:var(--dim);opacity:.45}
+  .sync.busy{color:var(--accent);animation:syncspin 1.2s linear infinite}
+  .sync.ok{color:var(--ok)}
+  .sync.err{color:var(--ng)}
+  @keyframes syncspin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){ .sync.busy{animation:none} }
+  /* 「もどる」「とばす」は同じ大きさで、「答えを見る」より一回り小さく */
+  button.sub{font-size:.85rem;padding:.4rem .2rem;min-width:5rem;color:var(--dim)}
+  button.sub[disabled]{opacity:.35;cursor:default;border-color:var(--line)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:.7rem;
+    padding:1.1rem 1.15rem;margin-bottom:1rem}
+  .meta{display:flex;gap:.5rem;align-items:baseline;flex-wrap:wrap;
+    font-size:.8rem;color:var(--dim);margin-bottom:.5rem}
+  .book{font-size:.95rem;color:var(--fg);font-weight:600}
+  .block{font-size:1.02rem;font-weight:700;margin:.3rem 0 .7rem;color:var(--accent)}
+  .body{white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere}
+  /* 論理構造の帯（2026-09-18 こもごもさん案・試作）。論証mdの @規@ @例@ … が付いた文に
+     左の色帯と小さなラベルを敷く。付いていない文は帯なしでそのまま流れる。
+     色は赤（答え・強調）と黄/紫（蛍光ペン）を避けた——同じ画面で意味が衝突するため。 */
+  .seg{padding-left:.6rem;margin:.45rem 0;border-left:3px solid transparent}
+  .seg-plain{padding-left:0;border-left:0;margin:.2rem 0}
+  .seg .tag{display:inline-block;font-size:.6rem;font-weight:700;line-height:1.5;
+    padding:0 .4em;border-radius:.3em;margin-right:.4em;vertical-align:.14em;
+    color:#fff;background:var(--segc);white-space:nowrap}
+  .seg[data-l="理"]{--segc:#3f8f5f;border-left-color:#3f8f5f}
+  .seg[data-l="規"]{--segc:#2f4b7c;border-left-color:#2f4b7c}
+  .seg[data-l="限"]{--segc:#7c5cc4;border-left-color:#7c5cc4}
+  .seg[data-l="結"]{--segc:#27808c;border-left-color:#27808c}
+  :root[data-theme=dark] .seg[data-l="理"]{--segc:#5fae7e;border-left-color:#5fae7e}
+  :root[data-theme=dark] .seg[data-l="規"]{--segc:#93b4e6;border-left-color:#93b4e6}
+  :root[data-theme=dark] .seg[data-l="限"]{--segc:#a68ce0;border-left-color:#a68ce0}
+  :root[data-theme=dark] .seg[data-l="結"]{--segc:#4fa9b5;border-left-color:#4fa9b5}
+  :root[data-theme=dark] .seg .tag{color:#11151b}
+  /* 蛍光ペン（論証mdの !!…!! ／ 中間記号 ⟬…⟭）。ブロックの中で「まずここを見る」核の一文に敷く。
+     下半分だけ塗るので、穴（.hole）や強調（.em）が中に入っても字が沈まない（2026-09-09 こもごもさん指示） */
+  .hl{background:linear-gradient(transparent 52%, var(--hl) 52%);
+    border-radius:.15em;padding:0 .06em}
+  /* 穴の幅は「答えそのものを透明な字で敷く」ことで確保する。だから答えを見ても
+     幅も改行位置も動かない（空欄の長さ＝答えの長さなので、何字ぶん書くのかも解く前に分かる）。
+     以前は字数×em で見積もっていたが、句読点・英数字・かっこ・約物の実幅は 1em とずれるので、
+     答えを見るたびに改行位置が跳ねていた（2026-08-31 こもごもさん指摘）。
+     2026-09-12、inline-grid（伏せ層と答え層を重ねる方式）をやめた。グリッドの箱は行の途中で
+     割れないので、長い穴が丸ごと次の行へ落ち、そこを境に改行位置がずれて見えていた。
+     いまは答えをただのインライン文字として流し、色だけを 透明 <-> 赤 で入れ替える。
+     (1) 長い穴も行末で普通に折り返す (2) 変わるのは色だけなので寸法は完全に不変。
+     答えを見たときの太字（600 -> 700）もやめた——太さが変わると幅も変わるため。 */
+  /* 角を丸めるのは上の2つだけ。下も丸めると、答えを出して地色が消えたとき
+     border-bottom の端が角丸に沿って反り返り、下線の両端がカールして見える
+     （2026-09-12 こもごもさん指摘）。下を直角にすれば線は端まで直線になる。 */
+  .hole{background:var(--hole);border-bottom:2px solid var(--holeline);
+    padding:0 .35em;border-radius:.2em .2em 0 0;font-weight:600;
+    color:transparent;overflow-wrap:anywhere;
+    /* 行をまたいだとき、角丸と左右の余白を各行に付ける（切り口が裸にならないように） */
+    -webkit-box-decoration-break:clone;box-decoration-break:clone;
+    /* 透明な答えは長押しで選択するとコピーで中身が見えるので、伏せている間は選ばせない */
+    -webkit-user-select:none;user-select:none}
+  /* 答えが入った状態。地色を消して赤字だけを残す（色を替えるだけなので寸法は不変） */
+  .hole.filled{background:none;border-bottom-color:var(--ans);color:var(--ans);
+    -webkit-user-select:auto;user-select:auto}
+  .hole .mk{font-size:.62em;font-weight:400;color:var(--dim);vertical-align:.4em;
+    margin-right:.15em;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+  /* 本来穴になっていた箇所（＝覚える所）。参照や答えを読み返すときに目で拾えるように */
+  .em{color:var(--em);font-weight:700}
+  /* 要件番号（論証mdの @1@）。要件列挙型の規範で「いくつあるか」を目で数えられるようにする。
+     本文の色とは変えず、太字と少しの字下げだけで示す（穴・蛍光ペンと役割が混ざらないように） */
+  .req{font-weight:600;opacity:.85;margin:0 .05em}
+  /* 判例の引用にあたる部分（注釈で範囲を示したもの） */
+  .quote{border-bottom:1px dotted var(--dim)}
+  sup.note{font-size:.6em;vertical-align:.5em;color:var(--accent);font-weight:700;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif;
+    margin:0 .1em}
+  .notes{font-size:.76rem;line-height:1.7;color:var(--dim);margin-top:.7rem;
+    border-left:2px solid var(--line);padding-left:.6rem;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+  .notes .n{color:var(--accent);font-weight:700;margin-right:.25em}
+  .notes .case{color:var(--fg)}
+  .notes p{margin:.2rem 0}
+  details.hanrei{margin-top:.7rem;font-size:.76rem;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+  details.hanrei summary{color:var(--dim);cursor:pointer}
+  details.hanrei table{font-size:.74rem;margin-top:.4rem}
+  /* 表をやめて縦に積む（画面の広さを問わず常に）。横並びのままだと、判例名の列に
+     幅を取られて判示が1行数文字になり、横スクロールしないと読めない
+     （2026-07-30 iPhone報告 → 34rem以下だけ縦積みにしたが、iPadは34rem超なので
+       表のままで同じ症状が残っていた。2026-08-06 こもごもさんiPad報告で全幅に拡大）。 */
+  details.hanrei table,details.hanrei tbody,details.hanrei tr,details.hanrei td{
+    display:block;width:auto}
+  details.hanrei tr{border-bottom:1px solid var(--line);padding:.4rem 0}
+  details.hanrei td{border:none;padding:0}
+  /* 判例名（日付）は見出しとして立て、判示はその下に全幅で流す */
+  details.hanrei td.nm{white-space:normal;color:var(--accent);font-weight:700;
+    margin-bottom:.15rem}
+  /* 縦積みなので横スクロールは要らない。残っていると指が横に滑って読みにくい */
+  details.hanrei .scroll{overflow-x:visible}
+  /* 質問と回答の Q / A の目印。判例名と同じ色で、行頭の手がかりにする */
+  details.hanrei .qq{color:var(--accent);font-weight:700;margin-right:.3em}
+  /* 質問と回答の一覧（ホームから）の科目見出し */
+  .qasub{margin:1rem 0 .3rem;font-weight:700;font-size:.86rem}
+  /* 対立構造と自説の優位性（学説ルートと決め手）。判例と同じ折りたたみの作りにする。
+     争いが固まりきっていない論点は、答えを見たあとに「反対説と、それを採らない理由と
+     出典」まで読めないと納得できない（2026-08-08 こもごもさん指示） */
+  details.gaku{margin-top:.7rem;font-size:.78rem;line-height:1.75}
+  details.gaku summary{color:var(--dim);cursor:pointer}
+  details.gaku h4{font-size:.8rem;color:var(--accent);margin:.8rem 0 .2rem}
+  details.gaku p{margin:.35rem 0}
+  details.gaku ul{margin:.3rem 0;padding-left:1.2rem}
+  details.gaku li{margin:.2rem 0}
+  details.gaku blockquote{margin:.35rem 0;border-left:3px solid var(--line);
+    padding-left:.7rem;color:var(--dim)}
+  details.gaku code{font-size:.9em}
+  details.gaku .scroll{overflow-x:auto}
+  details.gaku table{font-size:.74rem;margin-top:.4rem;border-collapse:collapse}
+  details.gaku th,details.gaku td{border:1px solid var(--line);padding:.3rem .4rem;
+    text-align:left;vertical-align:top}
+  details.gaku th{color:var(--dim);font-weight:700}
+  .ans{border-top:1px dashed var(--line);margin-top:1rem;padding-top:.8rem}
+  .ans ol{margin:.2rem 0;padding-left:1.4rem}
+  .ans li{margin:.15rem 0}
+  .ans b{color:var(--accent)}
+  /* 段の木＝判例が示した要件の構造（課題 D-20・2026-12-02）。行頭の全角空白の数だけ字下げ。
+     折り返した2行目以降も同じ深さにそろえる（スマホで段が崩れないように） */
+  .ki{margin-top:.7rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:8px;
+    background:var(--accent-soft);font-size:.84rem;line-height:1.7;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+  .ki .kt{font-size:.76rem;color:var(--dim);margin-bottom:.3rem}
+  .ki .kl{padding-left:calc(var(--d) * 1.1em + 1em);text-indent:-1em;overflow-wrap:anywhere}
+  .ki .kl b{color:var(--accent)}
+  .check{font-size:.86rem;color:var(--dim);margin-top:.7rem;
+    border-left:3px solid var(--line);padding-left:.7rem}
+  /* 争いアリ。学説が固まっていないブロックにだけ出す目印（2026-08-08）。
+     これが出ていないカードは、対立構造を開かなくてよい。
+     目印は独立した帯ではなく「対立構造」の見出しそのもの（2026-08-08 第3弾）。
+     出る条件が完全に同じで、別々に置くと同じことを2回言うことになるため */
+  details.gaku.arasoi{border-left:3px solid var(--accent);padding-left:.7rem}
+  details.gaku.arasoi>summary{font-size:.86rem;font-weight:700;color:var(--accent)}
+  details.gaku.arasoi>summary span{display:block;font-size:.74rem;font-weight:400;
+    color:var(--dim);margin-top:.15rem}
+  /* 編集履歴（規範を直した記録）は 2026-08-15 に質問と回答の表へ混ぜて出していたが、
+     2026-09-13 に外した（こもごもさん指示「Q&Aさえ見れればいい」）。履歴は git に残る。 */
+  /* いま解いているブロックの行だけ目に入るようにする（他のブロック・論証全体は静かに） */
+  b.mine{color:var(--accent)}
+  .grades{display:flex;gap:.4rem;margin-top:1rem}
+  .grades button{flex:1;font-size:1.15rem;font-weight:700;padding:.7rem .2rem}
+  .glabel{display:block;font-size:.62rem;font-weight:400;color:var(--dim);margin-top:.2rem}
+  .row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+  table{border-collapse:collapse;width:100%;font-size:.82rem}
+  th,td{border-bottom:1px solid var(--line);padding:.35rem .4rem;text-align:left;
+    vertical-align:top}
+  th{color:var(--dim);font-weight:400}
+  .scroll{overflow-x:auto}
+  .pill{display:inline-block;font-size:.7rem;border:1px solid var(--line);
+    border-radius:1em;padding:0 .5em;color:var(--dim)}
+  .due{color:var(--ng);font-weight:700}
+  .pill.law{border-color:var(--dim)}
+  .pill.case{border-color:var(--accent);color:var(--accent)}
+  .pill.book{border-color:var(--dim)}
+  .srcnote{display:block;font-size:.72rem;font-weight:400;color:var(--dim);
+    margin:.15rem 0 .1rem;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+  textarea{width:100%;min-height:7rem;font-family:ui-monospace,monospace;font-size:.75rem;
+    background:var(--card);color:var(--fg);border:1px solid var(--line);
+    border-radius:.5rem;padding:.6rem}
+  /* 疑問・気づきのメモ。判定ボタンのすぐ下に置き、判定を押した時点で一緒に保存する。
+     カニが朝（「おはよう」）読んで返事をし、読んだぶんは消える。 */
+  .memo{margin-top:.9rem}
+  .memo label{display:block;font-size:.76rem;color:var(--dim);margin-bottom:.3rem}
+  .memo textarea{min-height:3.6rem;font-size:.86rem;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+  .memo .hint{font-size:.7rem;color:var(--dim);margin-top:.25rem}
+  .memoitem{border-bottom:1px solid var(--line);padding:.6rem 0}
+  .memoitem .src{font-size:.72rem;color:var(--dim)}
+  .memoitem .txt{font-size:.88rem;white-space:pre-wrap;margin-top:.2rem}
+  .warn{border:1px solid var(--ng);color:var(--ng);border-radius:.5rem;
+    padding:.6rem .8rem;font-size:.84rem;margin-bottom:1rem}
+  .hide{display:none}
+  /* 画面の下端に置く小さなヒント列。詰まったらここから条文と制度を引く。
+     iPhone対策（2026-07-30 こもごもさん指摘）：**横スクロールを作らない**。
+     画面下端で横に払う操作はiOSがアプリ切替に取るので、指が届かない場所ができてしまう。
+     ボタンは「条文」「前提」の2個までに畳み、中身は上に開くパネルで縦に読む。
+     ホームバーに重ならないよう safe-area ぶん持ち上げる。 */
+  .rail{position:fixed;left:0;right:0;bottom:0;background:var(--card);
+    border-top:1px solid var(--line);display:flex;gap:.4rem;
+    padding:.4rem .6rem calc(.4rem + env(safe-area-inset-bottom));
+    flex-wrap:wrap;align-items:center;z-index:5}
+  .rail .tag{color:var(--dim);font-size:.7rem;letter-spacing:.08em;flex:none;padding-right:.2rem}
+  .rail button{flex:none;font-size:.82rem;padding:.4rem .8rem;border-radius:1em;
+    background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:600}
+  .rail button.on{background:var(--accent);color:var(--onaccent)}
+  .railpanel{position:fixed;left:0;right:0;bottom:var(--railh,2.7rem);max-height:60vh;
+    overflow-y:auto;-webkit-overflow-scrolling:touch;
+    background:var(--card);border-top:1px solid var(--line);
+    box-shadow:0 -8px 24px rgba(0,0,0,.14);padding:.9rem 1rem 1.1rem;z-index:4}
+  .railpanel .wrapin{max-width:44rem;margin:0 auto}
+  .railpanel h3{font-size:.9rem;margin:0 0 .5rem;color:var(--accent);
+    display:flex;align-items:baseline;gap:.5rem}
+  .railpanel h3 .grow{flex:1}
+  .railpanel .close{font-size:.78rem;padding:.25rem .7rem;border-radius:1em;font-weight:600}
+  .railpanel .art{margin-bottom:.9rem}
+  .railpanel .art b{font-size:.82rem;color:var(--dim);
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+  .railpanel .art p{margin:.15rem 0}
+  .railpanel .kou{color:var(--dim);font-size:.78rem;margin-right:.3rem}
+  /* 目次（分野＞論証＞ブロック）。短答アプリの目次と同じ色分けの約束
+     ——未＝灰／出来た＝緑／あやふや＝黄／落ちた＝朱／参照＝取り消し線。 */
+  /* 科目も畳んだ状態で出す（2026-08-06 こもごもさん指示。科目が増えて目次が長すぎるため）。
+     見た目は従来の科目見出し（小さめ・字間広め・dim）のまま、押せるようにしただけ。 */
+  /* 分野と同じ「箱」の作りにして、押せることが見て分かるようにする（2026-08-06 こもごもさん指示。
+     畳んだときに文字だけだと、押せる見出しに見えなかった）。
+     階層が分かるよう、科目の箱は淡いアクセント色・分野の箱は紙色にして重ねる。 */
+  details.subject{border:1px solid var(--line);border-radius:.6rem;background:var(--accent-soft);
+    margin:1rem 0 .6rem;padding:.55rem .7rem}
+  details.subject>summary{cursor:pointer;font-size:.95rem;font-weight:700;color:var(--accent);
+    letter-spacing:.06em;list-style:none;display:flex;gap:.5rem;align-items:baseline}
+  details.subject>summary::-webkit-details-marker{display:none}
+  details.subject>summary::before{content:"▸";letter-spacing:0;font-size:.85em}
+  details.subject[open]>summary::before{content:"▾"}
+  details.subject>summary .n{margin-left:auto;letter-spacing:0;font-weight:400;font-size:.76rem;
+    color:var(--dim);
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+  /* 開いたら見出しの下に区切りを入れて、箱が開いたことを分かりやすくする */
+  details.subject[open]>summary{margin-bottom:.55rem;padding-bottom:.45rem;
+    border-bottom:1px solid var(--line)}
+  details.field{border:1px solid var(--line);border-radius:.6rem;background:var(--card);
+    margin-bottom:.5rem;padding:.5rem .7rem}
+  details.field>summary{cursor:pointer;font-weight:700;font-size:.95rem;color:var(--accent);
+    list-style:none;display:flex;gap:.5rem;align-items:baseline}
+  details.field>summary::-webkit-details-marker{display:none}
+  details.field>summary::before{content:"▸";color:var(--dim);font-size:.8em}
+  details.field[open]>summary::before{content:"▾"}
+  details.field>summary .n{font-weight:400;font-size:.76rem;color:var(--dim);
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
+  .tocbook{border-top:1px dashed var(--line);padding:.5rem 0 .3rem;margin-top:.4rem}
+  .tocbook .nm{font-size:.88rem;font-weight:600;background:none;border:none;padding:0;
+    text-align:left;color:var(--fg);cursor:pointer;text-decoration:underline dotted}
+  .tocbook .nm:hover{color:var(--accent)}
+  .chips{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem}
+  .chip{min-width:2.1rem;font-size:.8rem;padding:.2rem .35rem;border-radius:.4rem;
+    border:1px solid var(--line);background:var(--card);color:var(--dim);cursor:pointer}
+  .chip.ok{border-color:var(--ok);color:var(--ok);background:var(--okbg)}
+  .chip.mid{border-color:var(--mid);color:var(--mid);background:var(--midbg)}
+  .chip.ng{border-color:var(--ng);color:var(--ng);background:var(--ngbg)}
+  .chip.ref{text-decoration:line-through;opacity:.55;cursor:default}
+  .chip .dot{color:var(--dot);font-size:.62em;vertical-align:.35em;margin-left:.1em}
+  /* 最後に解いた論証の居場所（目次を開いたとき、そこを開いて光らせる） */
+  .tocbook.here{background:var(--accent-soft);border-radius:.5rem;
+    margin-left:-.4rem;padding-left:.4rem;padding-right:.4rem}
+  .tocbook .last{font-size:.7rem;font-weight:700;color:var(--accent);
+    border:1px solid var(--accent);border-radius:.4rem;padding:.05rem .3rem;margin-left:.3rem}
+  .chip.here{outline:2px solid var(--accent);outline-offset:1px}
+  .big{font-size:1.6rem;font-weight:700}
+  .setsurei{background:var(--hole);border-left:3px solid var(--accent);
+    border-radius:0 .4rem .4rem 0;padding:.8rem .9rem;margin:.5rem 0}
+  /* 対立構造の中に畳んで添える設例は、通しモードの出題文より小さく出す（読む対象であって解く対象ではない） */
+  details.gaku .setsurei{font-size:.82rem;line-height:1.7;padding:.6rem .7rem}
+</style>
+
+<!-- 明暗の選択は本体より先に当てる。あとで当てると、暗くしている人の画面が
+     読み込みのたびに一瞬白く光るため（2026-08-08） -->
+<script>
+try{
+  var t = localStorage.getItem("gomo_anshou_theme");
+  if(t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+}catch(e){}
+</script>
+
+<div class="wrap">
+  <header>
+    <h1>論証暗唱</h1>
+    <span class="grow"></span>
+    <span class="dim" id="hdr"></span>
+    <span class="sync idle" id="cloudHdr"></span>
+    <button class="link glyph" id="btnTheme" title="明るさを切り替える">☾</button>
+    <button class="link" id="btnSave">保存</button>
+    <button class="link" id="btnToc">目次</button>
+    <button class="link" id="btnHome">ホーム</button>
+  </header>
+
+  <div id="noStore" class="warn hide">
+    このブラウザでは進捗を保存できません（localStorage が使えない）。
+    このまま進めると採点結果が消えます。
+  </div>
+
+  <div id="view"></div>
+</div>
+<div class="railpanel hide" id="railpanel"></div>
+<div class="rail hide" id="rail"></div>
+
+<script type="text/plain" id="appMain">
+"use strict";
+const DATA = window.__ANSHOU_DATA;
+const KEY = "gomo_anshou_v1";
+const NEW_INTERVAL = 3;      // 新しいカードの初回間隔（日）
+const FIX_INTERVAL = 3;      // 論証が直されたカードを戻す間隔（日）
+const MAX_INTERVAL = 60;     // 間隔の上限（日）。試験前に一度も戻らないカードを作らないため
+
+/* ---------- 日付 ---------- */
+function today(){ return fmt(new Date()); }
+function fmt(d){
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0")
+       + "-" + String(d.getDate()).padStart(2,"0");
+}
+function addDays(ymd, n){
+  const [y,m,d] = ymd.split("-").map(Number);
+  const t = new Date(y, m-1, d);
+  t.setDate(t.getDate() + Math.round(n));
+  return fmt(t);
+}
+function daysBetween(a, b){
+  const p = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+  return Math.round((p(b) - p(a)) / 86400000);
+}
+
+/* ---------- 進捗 ---------- */
+let S = { v:1, cards:{}, books:{}, memos:[], memosReadAt:"", updated:"", last:null };
+let storeOk = true;
+let relinked = [];          // 起動時に引っ越した記録（ホームに1行出す）
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw) S = Object.assign(S, JSON.parse(raw));
+  }catch(e){ storeOk = false; }
+}
+function save(){
+  S.updated = new Date().toISOString();
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(e){ storeOk = false; document.getElementById("noStore").classList.remove("hide"); }
+  cloudTouch();
+}
+
+/* ---------- GitHubへの自動保存 ----------
+   端末の中の保存（localStorage）だけだと、端末が変わると進捗が分かれてしまう。
+   非公開リポジトリに progress.json を置き、解くたびに（30秒に1回まで）書き戻す。
+   鍵はアプリの中には入れない。こもごもさんが1回だけ貼り、この端末の中にだけ残る。 */
+const CKEY = "gomo_anshou_cloud_v1";
+let C = { owner:"xnrmjghn6b-code", repo:"anshou-progress", path:"progress.json", token:"" };
+try{ Object.assign(C, JSON.parse(localStorage.getItem(CKEY) || "{}")); }catch(e){}
+function cloudOn(){ return !!C.token; }
+function cloudSaveCfg(){ try{ localStorage.setItem(CKEY, JSON.stringify(C)); }catch(e){} }
+
+let cloudSha = null;        // いまリポジトリに載っている版の目印（上書きに要る）
+let cloudBusy = false;
+let cloudDirty = false;
+let cloudTimer = null;
+let cloudLast = "";         // 最後に送った中身（同じなら送らない）
+let cloudState = "";        // 画面に出す一言
+
+function b64enc(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = "", CH = 0x8000;
+  for(let i = 0; i < bytes.length; i += CH){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  }
+  return btoa(bin);
+}
+function b64dec(b64){
+  const bin = atob(String(b64).replace(/\s/g, ""));
+  const bytes = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function ghUrl(){
+  return "https://api.github.com/repos/" + C.owner + "/" + C.repo
+       + "/contents/" + encodeURIComponent(C.path);
+}
+/* エラーのとき、GitHubが返した理由まで出す（「HTTP 401」だけでは直せない） */
+async function ghWhy(res){
+  let why = "HTTP " + res.status;
+  try{
+    const j = await res.json();
+    if(j && j.message) why += "：" + j.message;
+  }catch(e){}
+  return why;
+}
+/* 鍵そのものは見せずに、形だけ見せる（欠けて貼られていないかの確認用） */
+function tokShape(){
+  const t = C.token || "";
+  if(!t) return "鍵なし";
+  return t.length + "文字・先頭 " + t.slice(0, 11) + "…末尾 " + t.slice(-4);
+}
+function ghFetch(method, body){
+  const opt = { method: method, cache: "no-store", headers: {
+    "Authorization": "Bearer " + C.token,
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28" } };
+  if(body){
+    opt.body = JSON.stringify(body);
+    opt.headers["Content-Type"] = "application/json";
+  }
+  return fetch(ghUrl() + (method === "GET" ? "?t=" + Date.now() : ""), opt);
+}
+function hhmm(){
+  const d = new Date();
+  return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+}
+/* ヘッダーの同期表示は記号1文字だけにする（2026-08-08 こもごもさん指示）。
+   「保存中」→「保存した 14:23」と文字数が変わるたびにヘッダーの他のボタンが
+   左右に動いてレイアウトがズレるため。詳しい文言は設定画面（cloudMsg）と
+   長押し／ホバーの title に残す。
+
+   ⚠️ 絵文字（☁⏳✅）は使わない（2026-08-08 こもごもさん指示・第2弾）。
+   端末ごとに勝手な色と絵で描かれ、六法の紙面から採った配色の中で浮くため。
+   代わりに単色の幾何記号を使い、色はCSS変数（藍・緑・朱）で付ける。
+   状態は「地の色」ではなく形で分かるようにしてある（色だけに頼らない）。 */
+function cloudMark(s){
+  if(!s)                                                                return ["○","idle"];
+  if(/できない|読めない|通らない|つながらない|鍵が空|鍵が無い/.test(s)) return ["✕","err"];
+  if(/保存中|読み込み中|試している|確かめている/.test(s))               return ["◐","busy"];
+  if(/保存した|取り込んだ|同期済み|通った/.test(s))                     return ["✓","ok"];
+  return ["○","idle"];
+}
+function paintCloud(){
+  const h = document.getElementById("cloudHdr");
+  if(h){
+    const [ch, cls] = cloudMark(cloudState);
+    h.textContent = cloudOn() ? ch : "";
+    h.className   = "sync " + (cloudOn() ? cls : "idle");
+    h.title = cloudState || "";
+  }
+  const m = document.getElementById("cloudMsg");
+  if(m) m.textContent = cloudState;
+}
+
+/* カード1枚ずつ、進んでいるほう（採点回数が多いほう）を採る。
+   端末をまたいで解いても、どちらかの記録が丸ごと消えることがないようにするため。 */
+function mergeProgress(remote){
+  if(!remote || !remote.cards) return false;
+  let changed = false;
+  Object.keys(remote.cards).forEach(id => {
+    const r = remote.cards[id], l = S.cards[id];
+    if(!l){ S.cards[id] = r; changed = true; return; }
+    const rr = r.reps || 0, lr = l.reps || 0;
+    // 回数が同じときは「後に解いたほう」を採る。時刻を持っている記録どうしなら時刻で、
+    // 片方しか持っていないなら日付で比べる（時刻つきが日付だけに常勝しないように）
+    const both = r.lastAt && l.lastAt;
+    const rt = both ? r.lastAt : (r.last || ""), lt = both ? l.lastAt : (l.last || "");
+    if(rr > lr || (rr === lr && rt > lt)){
+      S.cards[id] = r; changed = true;
+    }
+  });
+  // 参照の判定・外した前提は、表を丸ごと差し替えずに「キー1個ずつ」合わせる。
+  // 丸ごと差し替えていたので、端末をまたぐと片方の判断が全部消えていた
+  // （2026-08-08 こもごもさんのバグ報告で発覚）
+  if(mergeMap("ref", remote))   changed = true;
+  if(mergeMap("nopre", remote)) changed = true;
+  if((remote.updated || "") > (S.updated || "") && remote.cap){ S.cap = remote.cap; changed = true; }
+  if(mergeMemos(remote)) changed = true;
+  // 最後に解いた場所は「押した時刻が新しいほう」を採る（端末をまたいでも続きが分かるように）
+  const rl = remote.last;
+  if(rl && rl.card && rl.at && !((S.last && S.last.at || "") >= rl.at)){
+    S.last = rl; changed = true;
+  }
+  return changed;
+}
+
+/* 「参照に回した」「これは前提に不要」の表を、キー1個ずつ合わせる。
+   押した時刻（refAt / nopreAt）が新しいほうを採る。時刻を持っていない古い記録は、
+   その保存全体の時刻（updated）を代わりに使う。
+   ⚠️ こちらに無いキーは無条件に受け入れる（相手だけが知っている判断を捨てない）。 */
+function mergeMap(name, remote){
+  const at = name + "At", r = remote[name];
+  if(!r) return false;
+  const rAt = remote[at] || {};
+  S[name] = S[name] || {}; S[at] = S[at] || {};
+  let changed = false;
+  Object.keys(r).forEach(k => {
+    const rt = rAt[k] || (remote.updated || "");
+    const lt = S[at][k] || "";
+    if((k in S[name]) && !(rt > lt)) return;      // こちらのほうが新しい → 触らない
+    if(S[name][k] !== r[k]){ S[name][k] = r[k]; changed = true; }
+    if(S[at][k] !== rt){ S[at][k] = rt; changed = true; }
+  });
+  return changed;
+}
+
+/* メモは足し算で合わせる（端末をまたいで書いても消えない）。
+   カニが読んだぶんは「ここまで読んだ」という目印（memosReadAt）で落とす——
+   リポジトリ側から消すだけだと、端末に残っている同じメモが次の保存で戻ってきてしまう。 */
+function mergeMemos(remote){
+  let changed = false;
+  S.memos = S.memos || [];
+  if((remote.memosReadAt || "") > (S.memosReadAt || "")){
+    S.memosReadAt = remote.memosReadAt; changed = true;
+  }
+  const gone = S.memosGone = (S.memosGone || []).concat(
+    (remote.memosGone || []).filter(id => !(S.memosGone || []).includes(id))).slice(-200);
+  (remote.memos || []).forEach(m => {
+    if(m && m.id && !gone.includes(m.id) && !S.memos.some(x => x.id === m.id)){
+      S.memos.push(m); changed = true;
+    }
+  });
+  const n0 = S.memos.length;
+  S.memos = S.memos.filter(m => !gone.includes(m.id));   // 手で消したメモは戻さない
+  if(S.memos.length !== n0) changed = true;
+  const n = S.memos.length;
+  S.memos = S.memos.filter(m => !(S.memosReadAt && (m.at || "") <= S.memosReadAt));
+  if(S.memos.length !== n) changed = true;
+  S.memos.sort((a,b) => (a.at || "").localeCompare(b.at || ""));
+  return changed;
+}
+
+/* ---------- 疑問・気づきのメモ ---------- */
+function memoId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function addMemo(text, c, block){
+  S.memos = S.memos || [];
+  S.memos.push({ id: memoId(), at: new Date().toISOString(),
+                 card: (c && c.id) || "", book: (c && c.book && c.book.name) || "",
+                 subject: (c && c.book && c.book.subject) || "",
+                 block: block || (c && c.block) || "", text: text });
+  save();
+}
+function memoCount(){ return (S.memos || []).length; }
+/* 判定ボタンの下に出す入力欄。押した判定と一緒に保存される */
+function memoBox(){
+  return '<div class="memo"><label>疑問・気づき（カニが朝読んで返事をする）</label>'
+       + '<textarea id="memoIn" rows="2" placeholder="ここが腑に落ちない／この規範は○○と違う？　など"></textarea>'
+       + '<div class="hint">判定を押すと一緒に保存される。空なら何も残らない。</div></div>';
+}
+
+async function cloudPull(){
+  if(!cloudOn()) return false;
+  cloudState = "読み込み中"; paintCloud();
+  try{
+    const res = await ghFetch("GET");
+    if(res.status === 404){          // まだ1回も保存していない
+      cloudSha = null;
+      cloudState = "保存はまだ無い";
+      paintCloud();
+      return false;
+    }
+    if(!res.ok) throw new Error(await ghWhy(res));
+    const j = await res.json();
+    cloudSha = j.sha;
+    const changed = mergeProgress(JSON.parse(b64dec(j.content)));
+    if(changed){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+    cloudState = changed ? "取り込んだ " + hhmm() : "同期済み " + hhmm();
+    paintCloud();
+    return changed;
+  }catch(e){
+    cloudState = "読めない（" + e.message + "）";
+    paintCloud();
+    return false;
+  }
+}
+
+async function cloudPush(force){
+  if(!cloudOn() || cloudBusy) return;
+  if(!cloudDirty && !force) return;
+  const text = JSON.stringify(S, null, 1);
+  if(text === cloudLast && !force) { cloudDirty = false; return; }
+  cloudBusy = true; cloudDirty = false;
+  cloudState = "保存中"; paintCloud();
+  try{
+    for(let attempt = 0; attempt < 2; attempt++){
+      const body = { message: "進捗 " + new Date().toISOString().slice(0,16).replace("T"," "),
+                     content: b64enc(text) };
+      if(cloudSha) body.sha = cloudSha;
+      const res = await ghFetch("PUT", body);
+      if(res.ok){
+        const j = await res.json();
+        cloudSha = (j.content && j.content.sha) || null;
+        cloudLast = text;
+        cloudState = "保存した " + hhmm();
+        break;
+      }
+      if((res.status === 409 || res.status === 422) && attempt === 0){
+        await cloudPull();           // 別の端末が先に書いた → 取り込んでからもう一度
+        continue;
+      }
+      throw new Error(await ghWhy(res));
+    }
+  }catch(e){
+    cloudDirty = true;               // 次の機会に送り直す
+    cloudState = "保存できない（" + e.message + "）";
+  }
+  cloudBusy = false;
+  paintCloud();
+}
+
+function cloudTouch(){
+  if(!cloudOn()) return;
+  cloudDirty = true;
+  if(cloudTimer) return;
+  cloudTimer = setTimeout(() => { cloudTimer = null; cloudPush(); }, 30000);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "hidden") cloudPush();   // 閉じる前に送っておく
+});
+
+/* 全カードを平らに並べ、進捗を初期化・訂正を検出する */
+const CARDS = [];
+DATA.books.forEach(b => b.cards.forEach(c => CARDS.push(Object.assign({book:b}, c))));
+const LAWS = DATA.laws || {};
+
+/* 暗唱の対象か、参照でよいか。
+   既定は build_cards.py の判定（条文の引き写し・覚える語の指定なし）で、
+   こもごもさんが押した結果が常にそれに勝つ。 */
+function isRef(c){
+  if(S.ref && S.ref[c.id] !== undefined) return !!S.ref[c.id];
+  return !!c.ref;
+}
+/* 押した時刻も一緒に残す。端末をまたいだとき、表を丸ごと差し替えるのではなく
+   「キー1個ずつ、後に押したほうを採る」ために要る（2026-08-08 バグ修正）。 */
+function stamp(name, k){
+  const at = name + "At";
+  S[at] = S[at] || {};
+  S[at][k] = new Date().toISOString();
+}
+function setRef(id, v){
+  S.ref = S.ref || {};
+  S.ref[id] = v;
+  stamp("ref", id);
+  save();
+}
+
+/* ---------- 記録の引っ越し（ブロックがずれたときの自己修復） ----------
+   カードのIDは「科目/論証名#何番目のブロック」なので、論証にブロックを1つ挿し込むと
+   それ以降のIDが1つずつずれ、解いた記録が隣のブロックに付いてしまう
+   （末尾の1枚は記録なしになる。2026-08-08 こもごもさんのバグ報告を追って発見）。
+   そこで起動のたびに、本文のハッシュを手がかりに記録を正しいブロックへ引っ越す。
+
+   ⚠️ 記録は絶対に捨てない。行き先が決まらなかった記録は、名前をずらしてでも必ず残す。
+   ⚠️ 中身が同じブロックが2つ以上あるときは引っ越さない（取り違えるくらいなら動かさない）。
+   純粋な関数にしてあるのは、本物の進捗を触らずに動きを試せるようにするため。 */
+function relinkCards(store, cards){
+  const used = {}, out = {}, moved = [];
+  cards.forEach(c => {                       // (1) IDも中身も合っているものは動かさない
+    const st = store[c.id];
+    if(st && st.hash === c.hash){ out[c.id] = st; used[c.id] = 1; }
+  });
+  const pool = {};                           // (2) 余った「解いたことのある記録」を中身で引く
+  Object.keys(store).forEach(id => {
+    const st = store[id];
+    if(used[id] || !st || !st.hash || !st.reps) return;
+    (pool[st.hash] = pool[st.hash] || []).push(id);
+  });
+  cards.forEach(c => {
+    if(out[c.id]) return;
+    const cand = pool[c.hash];
+    if(cand && cand.length === 1 && !used[cand[0]]){
+      out[c.id] = store[cand[0]];
+      used[cand[0]] = 1;
+      if(cand[0] !== c.id) moved.push([cand[0], c.id]);
+    }
+  });
+  cards.forEach(c => {                       // (3) 決まらなければ同じIDの記録をそのまま
+    if(out[c.id] || used[c.id] || !store[c.id]) return;
+    out[c.id] = store[c.id]; used[c.id] = 1;
+  });
+  Object.keys(store).forEach(id => {         // (4) 行き先の無い記録も捨てずに置いておく
+    if(used[id]) return;
+    let k = id;
+    while(out[k]) k += "＋";
+    out[k] = store[id];
+  });
+  return {cards: out, moved: moved};
+}
+
+function sync(){
+  let fixed = 0;
+  const re = relinkCards(S.cards, CARDS);
+  S.cards = re.cards;
+  relinked = re.moved;
+  CARDS.forEach(c => {
+    let st = S.cards[c.id];
+    if(!st){
+      // 初回は当日から出す（既存の暗唱レーンは大半が期日超過だったため）。
+      // 間隔の起点は3日で、最初の採点から伸び始める。
+      S.cards[c.id] = { due: today(), interval: NEW_INTERVAL,
+                        hash: c.hash, reps: 0, streak5: 0, grade: null, hist: [] };
+      return;
+    }
+    if(st.hash !== c.hash){          // 論証が直された → そのカードだけ期日を戻す
+      st.hash = c.hash;
+      st.due = addDays(today(), FIX_INTERVAL);
+      st.interval = FIX_INTERVAL;
+      st.streak5 = 0;
+      st.fixed = today();
+      fixed++;
+    }
+  });
+  Object.keys(S.cards).forEach(id => {   // 消えた論証の進捗は残しておく（害がない）
+    if(!CARDS.some(c => c.id === id)) S.cards[id].gone = true;
+  });
+  if(fixed || relinked.length) save();
+  return fixed;
+}
+
+/* ---------- 出題の順番 ---------- */
+/* 条文どおりのカード（台帳で判定したもの）は、その日の出題の最後に回す。
+   法律に書いてあることを並べただけのものは、判例法理より暗唱の優先度が落ちるため
+   （2026-07-30 こもごもさん指示）。暗唱から外しはしない。 */
+function isLaw(c){ return !!c.law; }
+/* 今日の分に入れるのは「一度でも解いたカード」だけ（2026-09-13 こもごもさん指示）。
+   未着手のカードは期日が「アプリに入った日」のまま止まるので、古い順に並べると
+   未着手の山（まだ授業で習っていない科目）が先頭を占め、復習が枠に入らなかった。
+   未着手は目次から始める。一度解けば次からここに入る。
+   sub を渡すとその科目だけにする（null＝全科目） */
+function touched(c){ return (S.cards[c.id].reps || 0) > 0; }
+function untouchedCards(){ return CARDS.filter(c => !isRef(c) && !touched(c)); }
+let dueSub = null;                 // いま回している今日の分の科目（終了画面の「続ける」用）
+function dueCards(sub){
+  const t = today();
+  return CARDS.filter(c => !isRef(c) && touched(c) && S.cards[c.id].due <= t
+                        && (!sub || c.book.subject === sub))
+              .sort((a,b) => (isLaw(a) - isLaw(b))
+                          || S.cards[a.id].due.localeCompare(S.cards[b.id].due)
+                          || a.id.localeCompare(b.id));
+}
+function cap(){ return S.cap || 12; }
+function refCards(){ return CARDS.filter(isRef); }
+
+/* 通しモード（L2）：その本の暗唱カード全部が2回続けて5 になったら開く */
+function bookReady(b){
+  const cs = b.cards.filter(c => !isRef(Object.assign({book:b}, c)));
+  return cs.length > 0 && cs.every(c => (S.cards[c.id].streak5 || 0) >= 2);
+}
+
+/* ---------- 採点 → 次の期日 ---------- */
+function grade(id, g){
+  const st = S.cards[id];
+  const prev = st.interval || NEW_INTERVAL;
+  let next;
+  if(g === 5)      next = prev * 2;
+  else if(g === 4) next = Math.ceil(prev * 1.5);
+  else if(g === 3) next = prev;
+  else if(g === 2) next = 3;
+  else             next = 1;
+  next = Math.min(next, MAX_INTERVAL);
+  st.interval = next;
+  st.due = addDays(today(), next);
+  st.grade = g;
+  st.reps = (st.reps || 0) + 1;
+  st.streak5 = (g === 5) ? (st.streak5 || 0) + 1 : 0;
+  st.last = today();
+  st.lastAt = new Date().toISOString();   // 同じ日に2端末で解いても片方が消えないように
+  delete st.fixed;
+  st.hist = (st.hist || []).concat([[today(), g]]).slice(-10);
+  save();
+  return next;
+}
+
+/* ---------- 画面 ---------- */
+const view = () => document.getElementById("view");
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+/* 本文を読むとき、本来穴になっていた箇所（＝覚える所）を色で示す */
+function emph(s){
+  return esc(s).replace(/⟪(.+?)⟫/g, '<span class="em">$1</span>')
+               .replace(/⟬([\s\S]+?)⟭/g, '<span class="hl">$1</span>')
+               /* 要件番号（論証mdの @1@ ／ 中間記号 ⦗n⦘）。要件列挙型の規範で数を示す。
+                  丸数字にしたのは答案で実際に手書きする記号だから（2026-09-18 こもごもさん判断）。
+                  ローマ数字は使えない——論証は Ⅰ Ⅱ を条文の「項」に使っている（実測112か所） */
+               .replace(/⦗(\d)⦘/g,
+                        (m, n) => '<b class="req">' + "①②③④⑤⑥⑦⑧⑨"[n-1] + '</b>');
+}
+const MARKS = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモ";
+function holes(s, answers){
+  // 穴の記号は ⟦ア⟧。論証が小見出しに使う 【…】 とは別の記号にしてある。
+  // 幅は答えの実寸ぶん取る（答えを見ると、この空欄にそのまま赤字が入る）。
+  // 穴にしなかった太字（⟪…⟫）は問題文でも強調して出す
+  return emph(s).replace(/⟦(.+?)⟧/g, (m, mark) => {
+    const i = MARKS.indexOf(mark);
+    const a = (i >= 0 && answers) ? (answers[i] || "") : "";
+    const n = Array.from(a).length;
+    const mk = '<span class="mk">' + mark + '</span>';
+    if(!n) return '<span class="hole"><span class="mk">' + mark + '</span></span>';
+    // 幅は答えそのものを透明な字で敷いて確保する（字数×em の見積もりはやめた。CSS の .hole 参照）。
+    // 1枚の普通のインライン要素なので、長い穴は行末で普通に折り返す
+    // （2026-09-12。それまでは inline-grid の箱ごと次の行へ落ちて改行位置がずれていた）。
+    return '<span class="hole" data-h="' + i + '">'
+         + '<span class="mk">' + mark + '</span>' + esc(a) + '</span>';
+  });
+}
+/* 答えを見たとき、問題文の空欄そのものに赤字で答えを入れる（別表に並べない）。
+   答えは最初から透明で敷いてあるので、層を入れ替えるだけ＝寸法も改行位置も動かない */
+function fillHoles(){
+  view().querySelectorAll(".hole[data-h]").forEach(el => el.classList.add("filled"));
+}
+/* 論証mdから持ってきた文字列の **太字** を太字として出す（記号のまま見せない） */
+function md(s){ return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
+/* 空欄を元に戻す（答えを隠すとき） */
+function clearHoles(){
+  view().querySelectorAll(".hole[data-h]").forEach(el => el.classList.remove("filled"));
+}
+/* 判例の注釈。⦅…⦆ が引用の範囲、⟨n⟩ がその番号（build_cards.py が付ける） */
+function deco(s, notes){
+  /* 引用は鉤括弧でくくる。点線だけだと本文の続きに読めて日本語が壊れて見える
+     （2026-08-23 こもごもさん指摘＝敷金#5「この限りでない特段の事情のない限り、…」） */
+  /* 鉤括弧は付けない（2026-09-02 こもごもさん了承）。範囲は点線の下線だけで示す。
+     本文が判例の言い回しそのものになったので、括弧を足すと「威力」とは、「人の自由意思を…」
+     のように括弧が二重になって読みにくい。 */
+  s = s.replace(/⦅([\s\S]+?)⦆/g, '<span class="quote">$1</span>');
+  s = (notes && notes.length)
+    ? s.replace(/⟨(\d+)⟩/g, '<sup class="note">$1</sup>')
+    : s.replace(/⟨\d+⟩/g, "");
+  return segs(s);
+}
+/* 論理構造のラベル ⦇規⦈ で文を区切り、左に色帯とラベルを敷く（2026-09-18 試作）。
+   ラベルが1つも無い本文はそのまま返すので、入れていない論証の見た目は変わらない。
+   同じラベルが続いたら1本の帯にまとめる（原則と要件のように役割が同じ文が並ぶため）。 */
+const SEG_NAME = {理:"理由", 規:"規範", 限:"限定", 結:"帰結"};
+/* 接続語からの自動判定（2026-09-18 案1）。論証の文の36%はこの語で始まる（実測1,373文）。
+   手で書いたラベルが常に優先。どちらも無い文は直前のラベルを引き継ぐ。 */
+const SEG_AUTO = [["そこで","規"],["もっとも","限"],["ただし","限"],["したがって","結"],
+                  ["よって","結"],["以上より","結"],["ゆえに","結"],["そのため","結"]];
+/* 「。」で文に切る。判例の引用（⦅…⦆）の内側にある「。」では切らない */
+function segSentences(s){
+  const out = []; let cur = "", d = 0;
+  for(const ch of s){
+    if(ch === "⦅") d++;
+    else if(ch === "⦆") d--;
+    cur += ch;
+    if(ch === "。" && d <= 0){ out.push(cur); cur = ""; }
+  }
+  if(cur) out.push(cur);
+  return out;
+}
+function segs(s){
+  /* ラベルを1つも入れていない論証は、自動判定も動かさずそのまま返す
+     （導入は論証md側で決める＝入れていないカードの見た目は変わらない） */
+  if(s.indexOf("⦇") < 0) return s;
+  const items = []; let last = null;
+  for(let raw of segSentences(s)){
+    let lab = null, auto = false, mute = false;
+    const m = raw.match(/⦇([理規限結-])⦈/);
+    if(m){
+      raw = raw.split(/⦇[理規限結-]⦈/).join("");
+      /* @-@ ＝打ち消し。帯を出さず、直前のラベルはそのまま次の文へ引き継ぐ */
+      if(m[1] === "-") mute = true; else lab = m[1];
+    }
+    else {
+      const head = raw.replace(/[⦇⦈⟪⟫⟬⟭⟦⟧⦅⦆⦗⦘\s]/g, "");
+      for(const a of SEG_AUTO){ if(head.indexOf(a[0]) === 0){ lab = a[1]; auto = true; break; } }
+      if(!lab && last){ lab = last; auto = true; }
+    }
+    const t = raw.replace(/^[\r\n]+|[\r\n]+$/g, "");
+    if(!t) continue;
+    const prev = items[items.length-1];
+    if(prev && prev.l === lab) prev.t += t;
+    else items.push({l:lab, t:t, auto:auto});
+    if(!mute) last = lab;
+  }
+  return items.map(o => o.l
+    ? '<div class="seg" data-l="' + o.l + '"' + (o.auto ? ' data-auto="1"' : '')
+      + '><span class="tag">' + SEG_NAME[o.l] + '</span>' + o.t + '</div>'
+    : '<div class="seg seg-plain">' + o.t + '</div>').join("");
+}
+/* 注釈の一覧（小さく出す）。判示は答えを見るまで伏せる（規範が漏れるため） */
+/* 段の木（課題 D-20）。1行＝[字下げの深さ][目印：]本文。目印（：の手前）だけ太くする */
+function kiBox(c){
+  if(!c.ki || !c.ki.length) return "";
+  const e = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  return c.ki.map(([title, rows]) => {
+    let h = '<div class="ki"><div class="kt">判例の組み立て　' + e(title) + '</div>';
+    rows.forEach(r => {
+      const d = r.match(/^　*/)[0].length;
+      const m = r.slice(d).match(/^([^「」：]{1,24}：)(.*)$/);
+      h += '<div class="kl" style="--d:' + d + '">'
+         + (m ? '<b>' + e(m[1]) + '</b>' + e(m[2]) : e(r.slice(d))) + '</div>';
+    });
+    return h + '</div>';
+  }).join("");
+}
+
+function noteList(notes, withGist){
+  if(!notes || !notes.length) return "";
+  /* 同じ判例を2か所で引いたら `1.2　最判平6・2・22` と1行にまとめる（2026-08-09 こもごもさん指示）。
+     同じ行が2回並ぶと、別の判例が2件あるように見える。
+     束ねる鍵は、判例表で日付照合できた名前（case）。表に無い注釈はラベルの完全一致だけで束ね、
+     表記が揺れているものは別物のまま出す（推測で同一視しない）。
+     本文中の ⟨1⟩ ⟨2⟩ の番号は動かさない——どこが何番かの対応が崩れるため。 */
+  const groups = [];
+  notes.forEach(n => {
+    const key = n.case || n.label;
+    const g = groups.find(x => x.key === key);
+    if(g){ g.ns.push(n.n); if(!g.gist) g.gist = n.gist; }
+    else groups.push({key:key, ns:[n.n], gist:n.gist, label:n.case || n.label});
+  });
+  let h = '<div class="notes">';
+  groups.forEach(g => {
+    h += '<p><span class="n">' + g.ns.join('.') + '</span><span class="case">'
+       + md(g.label) + '</span>';
+    if(withGist && g.gist) h += '　' + md(g.gist);
+    h += '</p>';
+  });
+  if(!withGist) h += '<p>点線が引用にあたる部分。判示は答えを見ると出る。</p>';
+  return h + '</div>';
+}
+/* このブロックが何に由来するか。条文どおりか、判例法理か。
+   どちらとも判定していないカードには何も出さない（判定していないのに断定しないため）。
+   D-8b（2026-08-11）：判例注釈も争いアリも条文も無いカードは、画面に出典が何も出ない
+   まま残っていた。論証mdの「各ルールの根拠と判例」節から拾えた書名＋ページ（c.shutten）
+   があれば、最後の手段としてそれを出す。既存の3つ（条文どおり／判例法理／争いアリ＝
+   gakuBoxが別枠で出す）のどれとも競合しない場合だけ出す。 */
+function srcBadge(c){
+  if(c.law) return ' <span class="pill law">条文どおり</span>'
+          + '<span class="srcnote">' + md(c.law) + '</span>';
+  if(c.notes && c.notes.length) return ' <span class="pill case">判例法理</span>';
+  if(!c.arasoi && c.shutten) return ' <span class="pill book">教科書</span>'
+          + '<span class="srcnote">' + md(c.shutten) + '</span>';
+  return "";
+}
+/* その論証が根拠にしている判例の一覧（答えを見たあとに畳んで出す）
+
+   notes を渡すと「このブロックの根拠」と「他のブロックの根拠」に割る。
+   論証1本ぶんの表をどのブロックでも丸ごと出すと、
+   ブロック単位で見たときにどれが根拠か分からなくなる（2026-08-07 こもごもさん指摘）。 */
+function hanreiTable(rows){
+  let t = '<div class="scroll"><table>';
+  rows.forEach(r => {
+    t += '<tr><td class="nm">' + md(r[0]) + '</td><td>'
+       + md(r[1]) + (r[2] ? '<br><span class="dim">' + md(r[2]) + '</span>' : '')
+       + '</td></tr>';
+  });
+  return t + '</table></div>';
+}
+function hanreiBox(b, notes){
+  const rows = b.hanrei || [];
+  if(!rows.length) return "";
+  // 注釈が判例表に無いときは case が空なので、その場合は label で照合する
+  const mine = new Set((notes || []).map(n => n.case || n.label).filter(Boolean));
+  const hit  = mine.size ? rows.filter(r => mine.has(r[0])) : [];
+  // 通しモード、または注釈が1つも表に当たらなかったとき＝従来どおり1本の表。
+  // ただしブロック単位で見ていて注釈が0件のときは「このブロックの根拠」と読ませない。
+  // 論証まるごとの表がそのまま出るので、費用負担のように判例の裏が無いブロックでも
+  // 根拠判例が10件以上あるように見えていた（2026-08-08 こもごもさん指摘）
+  if(!hit.length){
+    const lab = (notes && !notes.length)
+      ? 'この論証で挙げた判例（' + rows.length + '）／このブロックに紐づく判例は無い'
+      : 'この論証の根拠判例（' + rows.length + '）';
+    return '<details class="hanrei"><summary>' + lab + '</summary>'
+         + hanreiTable(rows) + '</details>';
+  }
+  // 既定は閉じる（2026-08-08 こもごもさん指示）。開いたまま出すと答えの直後に表が広がり、
+  // 判定ボタンまで遠くなる。読みたいときだけ開いてもらう
+  // 「この論証の他の判例」は出さない（2026-08-10 こもごもさん指示・メモ）。
+  // このブロックの根拠でない判例は、いま解いている穴の答え合わせには要らず、
+  // 折りたたみが2つ並ぶぶん判定ボタンが遠くなるだけだった。
+  // 他ブロックの判例は、そのブロックを解くときに「このブロックの根拠判例」として出る
+  return '<details class="hanrei"><summary>このブロックの根拠判例（' + hit.length
+       + '）</summary>' + hanreiTable(hit) + '</details>';
+}
+/* 質問と回答。暗唱アプリのメモに書いた疑問と、カニが翌朝DBで裏を取って返した答えを、
+   疑問が湧いたブロックに貼り付けて出す（2026-08-09 こもごもさん指示）。
+   チャットの返事は流れて消えるが、同じブロックはまた回ってくるので、
+   次に解いたときにその場で読み返せる位置に置く。
+   判例と同じ折りたたみ・同じ縦積みの作りにして、置き場所も判例のすぐ下に揃える。 */
+/* 規範を直した記録（編集履歴）は 2026-09-13 にアプリから外した（こもごもさん指示：
+   「Q&Aさえ見れればいい」）。履歴そのものは git に残っている。 */
+function qaEntries(rows){
+  return rows.map(r => ({date: r[4] || '', row: r}));
+}
+function byDateDesc(list){
+  // 日付のあるものを新しい順に。無いものはその後ろへ（順序は元のまま）
+  const dated = list.filter(e => e.date), undated = list.filter(e => !e.date);
+  dated.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  return dated.concat(undated);
+}
+/* 左の欄は「どこの話か」を出す。いま解いているブロックの分は【このブロック】と名乗らせ、
+   他のブロック・論証まるごとの話とひと目で見分けられるようにする（2026-08-15）。
+   折りたたみを2つに分けていたが、同じような名前の箱が2つ並んで混乱するとの指摘で、
+   1本の時系列にまとめてこの欄で区別する形に変えた。 */
+function logRows(list){
+  let t = '<div class="scroll"><table>';
+  list.forEach(e => {
+    const day = e.date ? esc(e.date) : '日付なし';
+    const where = e.mine ? '<b class="mine">このブロック</b>' : md(e.row[1]);
+    const head = '<td class="nm">' + where
+               + '<div class="dim" style="font-size:.7rem">' + day + '</div></td>';
+    t += '<tr>' + head + '<td>'
+       + '<span class="qq">Q</span> ' + md(e.row[2])
+       + '<br><span class="qq">A</span> ' + md(e.row[3]) + '</td></tr>';
+  });
+  return t + '</table></div>';
+}
+function qaBox(c){
+  const b = (c && c.book) ? c.book : c;
+  const rows = (b && b.qa) || [];
+  const block = !!(c && c.book);
+  // カードのidは「科目/論証#5」。末尾の番号でこのブロック宛ての質問を拾う
+  const n = block ? parseInt(String(c.id || '').split('#')[1], 10) : 0;
+  // いま解いているブロックの分に印を付けたうえで、1本の時系列にする。
+  // 折りたたみを「このブロックの記録」と「この論証の他の記録」に分けていたが、
+  // 似た名前の箱が2つ並んで混乱するとの指摘（2026-08-15）。どこの話かは左の欄で分かる。
+  // ただし他ブロック宛ての質問そのものは出さない（第2のカードに第4の質問まで出る、
+  // との指摘＝2026-08-28・課題D-14(3)）。ブロック番号を書いていない行（＝0）は
+  // 論証全体への質問なので、どのカードでも読めるように残す。
+  const mark = (list, mine) => list.map(e => Object.assign(e, {mine: mine}));
+  const all = byDateDesc(
+    mark(qaEntries(n ? rows.filter(r => r[0] === n) : []), true)
+      .concat(mark(qaEntries(n ? rows.filter(r => !r[0]) : rows), false)));
+  if(!all.length) return "";
+  // 既定は閉じる（判例と同じ理由＝答えの直後に広がると判定ボタンが遠くなる）
+  // 見出しは短く。絵文字は使わない（2026-08-15 こもごもさん指示）。
+  return '<details class="hanrei"><summary>質問と回答（'
+       + all.length + '）</summary>' + logRows(all) + '</details>';
+}
+/* 対立構造と自説の優位性。論証mdの「学説ルートと決め手」をそのまま出す。
+   争いが固まりきっていない論点は、答えが合っていても「なぜ反対説を採らないか」が
+   分からないと納得できないため（2026-08-08 こもごもさん指示）。
+   節が無い論証＝争いが無い論点なので、何も出さない。
+
+   ⚠️ 出すのは「争いアリ」のカードだけ（2026-08-08 こもごもさん指示・第2弾）。
+   学説節は論証まるごと1本に付いているが、実際に争っているのは特定のブロックだけなので、
+   全カードに出すと第1も第2も争っているように見える。どのブロックの話かは
+   `対立構造の対応表.md` で決め、build_cards.py が card.arasoi に落としている。
+   判例通説で固まっているブロックでは、そもそも開く必要がない。 */
+/* ブロック単位のときは、見出しそのものを「⚖ 争いアリ」にする（2026-08-08 第3弾）。
+   以前は別建ての帯（arasoiBadge）で「下の対立構造を開け」と案内していたが、
+   帯が出る条件（arasoi かつ 学説節あり）と、この枠が出る条件が完全に同じだったので、
+   同じことを2回言っていた。見出しが合図を兼ねる形に一本化した。
+   枠が出ていない＝判例通説で固まっている、という保証は変わらない。 */
+/* 対立構造の文章は「対立の実益＝設例2がまさにこの分岐点」の形で**設例を名指しする**
+   （2026-08-09 実測で67か所。学説対立を結論の並列で終わらせず「どの事案で結論が変わるか」まで
+   降りるための書き方で、論証の質にとって本質的）。ところがアプリはブロック単位で出すので、
+   設例が画面のどこにも無く、参照先が分からなかった（こもごもさんのメモ「設例2がどこにあるのか」）。
+   直すのは論証ではなくアプリ側——**対立構造を開いた人だけが設例を必要としている**ので、
+   その中に畳んで添える。通しモードは設例そのものが出題文なので添えない（二重になる）。 */
+function setsureiBox(b){
+  const ss = (b && b.setsurei) || [];
+  if(!ss.length) return "";
+  let h = '<details class="hanrei"><summary>この論証の設例（' + ss.length
+        + '）／上の「対立の実益」が指しているもの</summary>';
+  ss.forEach((s, i) => {
+    h += '<div style="margin-top:.5rem"><b>設例' + (i + 1) + '</b>'
+       + '<div class="setsurei">' + esc(s) + '</div></div>';
+  });
+  return h + '</details>';
+}
+function gakuBox(c){
+  const b = c && c.book ? c.book : c;              // カードでも本でも受ける（通しモード用）
+  if(!b || !b.gakusetsu) return "";
+  const block = !!(c && c.book);
+  if(block && !c.arasoi) return "";                // 争いの無いブロックには出さない
+  // 通しは論証まるごとなので、どのブロックが争っているかを名乗れない。従来の見出しのまま
+  const sum = block
+    ? '⚖ 争いアリ<span>反対説と、それを採らない理由を確認する（出典つき）</span>'
+    : '対立構造と自説の優位性（出典つき）';
+  // 論点ごとに〔第N〕が書かれている論証は、このブロックの争いだけを出す（2026-09-19）。
+  // 書かれていない論証は c.gaku が空なので、従来どおり節まるごとを出す
+  const body = (block && c.gaku) ? c.gaku : b.gakusetsu;
+  return '<details class="gaku' + (block ? ' arasoi' : '') + '"><summary>' + sum
+       + '</summary>' + body + (block ? setsureiBox(b) : '') + '</details>';
+}
+function rankLine(rank){
+  if(rank === "A") return "ランクA（合格ライン＝4以上・条文の項号と理由付けまで）";
+  if(rank === "B") return "ランクB（幹が出れば5でよい・言い回しは問わない）";
+  return "ランク未記載";
+}
+function setHdr(s){ document.getElementById("hdr").textContent = s || ""; }
+
+/* ---------- 画面の下端のヒント列 ---------- */
+/* 詰まったときに引くもの。条文の本文と、そのブロックの前提。
+   いま出題されているブロックの答えはここに出さない（想起テストを壊さないため）。 */
+
+/* このカードの「前提」を集める。
+   (1) 参照に回したブロック（条文のあてはめ・制度の確認）
+   (2) 同じ論証の、このブロックより前のブロック — **暗唱対象であっても入れる**
+   (2) は 2026-08-08 こもごもさん指示で追加した。論証は前から順に積み上がる文章なので、
+   第2「しかし、…」・第3「もっとも、…」は第1を受けており、単独では文として立たない。
+   前提が見えないまま穴だけ出すと、思い出せないのが知識の穴なのか文脈の欠落なのかが
+   切り分けられない（暗唱アプリのメモ 2026-08-07「一つ前の論証が前提にはいるべきでは？」）。
+   自分より後ろのブロックは入れない（先の答えが見えてしまうため）。
+   先行ブロックのうち「これは前提に不要」と外したものは出さない（下の preOff）。 */
+function premises(c, withOff){
+  const b = c.book, out = [];
+  b.cards.forEach(x => {
+    const card = Object.assign({book:b}, x);
+    if(x.id === c.id) return;                 // 出題中のブロック自身は出さない
+    if(isRef(card)){ out.push(x); return; }   // (1) 参照ブロックは前後を問わず前提
+    if(!c.id) return;
+    if(b.cards.indexOf(x) >= b.cards.findIndex(y => y.id === c.id)) return;
+    if(!withOff && preOff(c.id, x.id)) return;   // 外したものは隠す
+    out.push(x);                                 // (2)
+  });
+  return out;
+}
+
+/* 「これは前提に不要」で外した組（2026-08-08 こもごもさん提案）。
+   いまは先行ブロックを機械的に全部入れているが、本当の前提はその一部
+   （例＝第5に要るのは第1・第2・第4だけで、第3は並列の場面）。
+   どれが要らないかは本文を読んでも微妙な判断が続くので、**暗唱しながら本人が外す**。
+   外した記録はそのまま `課題一覧.md` D-6 の依存関係台帳の一次資料になる
+   （カニが70本を読んで推測するより確度が高い）。
+   鍵は「どのカードの前提としてか」まで含める——第5に第3が要らなくても、
+   第6には要ることがあるため。 */
+function preKey(cid, pid){ return cid + "|" + pid; }
+function preOff(cid, pid){ return !!(S.nopre && S.nopre[preKey(cid, pid)]); }
+function setPreOff(cid, pid, v){
+  S.nopre = S.nopre || {};
+  // 「もどす」でもキーは消さずに 0 を入れる（2026-08-08 バグ修正）。
+  // 消すと、もう一方の端末に残っている古い表から次の同期でまた戻ってきてしまう
+  S.nopre[preKey(cid, pid)] = v ? 1 : 0;
+  stamp("nopre", preKey(cid, pid));
+  save();
+}
+let railOpen = null;
+function hideRail(){
+  railOpen = null;
+  document.getElementById("rail").classList.add("hide");
+  document.getElementById("railpanel").classList.add("hide");
+  fitRail();
+}
+function showRail(c){
+  const rail = document.getElementById("rail");
+  const cites = (c.cites || []).filter(k => LAWS[k]);
+  const refs = premises(c);
+  // 全部を外していてもボタンは残す（消すと「もどす」に辿り着けなくなる）
+  const any = premises(c, true).length;
+  // ボタンは2個まで（条文・前提）。条文が9本あっても列が伸びないので横スクロールが要らない
+  let h = '<span class="tag">ヒント</span>';
+  if(!cites.length && !any) h += '<span class="dim">なし</span>';
+  if(cites.length) h += '<button data-arts="1">条文（' + cites.length + '）</button>';
+  if(any) h += '<button data-refs="1">この論証の前提（' + refs.length + '）</button>';
+  rail.innerHTML = h;
+  rail.classList.remove("hide");
+  document.getElementById("railpanel").classList.add("hide");
+  railOpen = null;
+  fitRail();
+  const ab = rail.querySelector("[data-arts]");
+  if(ab) ab.onclick = () => openArts(cites, rail);
+  const rb = rail.querySelector("[data-refs]");
+  if(rb) rb.onclick = () => openRefs(c, rail);
+}
+/* ヒント列の高さを測って、パネルの位置と本文の余白に反映する（折り返しても重ならない） */
+function fitRail(){
+  const rail = document.getElementById("rail");
+  const hh = rail.classList.contains("hide") ? 0 : rail.offsetHeight;
+  document.documentElement.style.setProperty("--railh", hh + "px");
+}
+function markOn(rail, el){
+  rail.querySelectorAll("button").forEach(b => b.classList.remove("on"));
+  if(el) el.classList.add("on");
+}
+/* このブロックが引いている条文を、1枚のパネルに縦に並べる。
+   条文ごとにボタンを押し分ける形をやめた（ボタンが横に伸びてスクロールが必要になるため）。 */
+function openArts(keys, rail){
+  const p = document.getElementById("railpanel");
+  if(railOpen === "__arts"){ hideRailPanel(rail); return; }
+  let h = '<div class="wrapin"><h3>条文（' + keys.length + '）<span class="grow"></span>'
+        + '<button class="close" data-close="1">閉じる</button></h3>';
+  keys.forEach(k => {
+    const a = LAWS[k];
+    h += '<div class="art"><b>' + esc(a.label) + '</b>';
+    a.kou.forEach((t, i) => {
+      h += '<p><span class="kou">' + (i+1) + '項</span>' + esc(t) + '</p>';
+    });
+    h += '</div>';
+  });
+  h += '<div class="dim">条文DB（CorpusDb/条文）の現行条文。</div></div>';
+  p.innerHTML = h;
+  p.classList.remove("hide");
+  railOpen = "__arts";
+  markOn(rail, rail.querySelector("[data-arts]"));
+  p.querySelectorAll("[data-close]").forEach(el => { el.onclick = () => hideRailPanel(rail); });
+}
+/* ⚠️ 前提の本文は、そのまま素で見せる（2026-08-09 こもごもさん指示で方針を反転）。
+
+   2026-08-08 に、前提の中に出題中の穴と同じ語があると答えが見えてしまうので伏せていた
+   （実測67件。例＝処分権主義 第8 の穴「一部認容」が第6の本文に素で出ている）。
+   しかし実際に解いてみると逆効果だった——**穴になっているほうが、かえって文脈から答えを
+   察してしまう**（「ここが伏せられている＝これが答えだ」と分かる）。伏せることで
+   前提としても読めなくなり、失うものだけが残る。
+   したがって伏せない。前提を読んで答えが分かるなら、それはもともと前提に入れすぎている
+   （そのときは `これは前提に不要` で外す）という切り分けにする。 */
+function hideAnswers(body, c){
+  return body;
+}
+function openRefs(c, rail){
+  const b = c.book;
+  const p = document.getElementById("railpanel");
+  if(railOpen === "__refs"){ hideRailPanel(rail); return; }
+  const refs = premises(c);
+  let h = '<div class="wrapin"><h3>' + esc(b.name) + '　前提の確認<span class="grow"></span>'
+        + '<button class="close" data-close="1">閉じる</button></h3>'
+        + '<div class="dim">ここまでに積み上がっている前提。文章はそのまま出している'
+        + '（伏せると、かえって伏せた場所が答えの手がかりになるため）。'
+        + '読んで答えが分かってしまうものは <b>これは前提に不要</b> で外せる。</div>';
+  refs.forEach(x => {
+    const ref = isRef(Object.assign({book:b}, x));
+    h += '<div class="art" style="margin-top:.8rem"><b>' + esc(x.block) + '</b>'
+       + '<span class="dim" style="margin-left:.4rem">'
+       + (ref ? '参照（暗唱の対象外）' : '前のブロック（これ自体も暗唱の対象）') + '</span>'
+       + '<div class="body">' + deco(holes(hideAnswers(x.body, c), null), null) + '</div>'
+       + (ref ? '<button class="link" data-back="' + esc(x.id) + '">これは暗唱したい</button>'
+              : '<button class="link" data-off="' + esc(x.id) + '">これは前提に不要</button>')
+       + '</div>';
+  });
+  // 外したものは畳んで下に置く。押し間違いを戻せるようにするため（消してしまわない）
+  const off = premises(c, true).filter(x => c.id && preOff(c.id, x.id));
+  if(off.length){
+    h += '<details style="margin-top:1rem"><summary class="dim">外した前提（'
+       + off.length + '）</summary>';
+    off.forEach(x => {
+      h += '<div class="art" style="margin-top:.6rem"><b>' + esc(x.block) + '</b>'
+         + '<button class="link" data-on="' + esc(x.id) + '">もどす</button></div>';
+    });
+    h += '</details>';
+  }
+  h += '</div>';
+  p.innerHTML = h;
+  p.classList.remove("hide");
+  railOpen = "__refs";
+  markOn(rail, rail.querySelector("[data-refs]"));
+  p.querySelectorAll("[data-close]").forEach(el => { el.onclick = () => hideRailPanel(rail); });
+  p.querySelectorAll("[data-back]").forEach(el => {
+    el.onclick = () => { setRef(el.dataset.back, false); railOpen = null; openRefs(c, rail); };
+  });
+  // 前提から外す／もどす。押したらその場で開き直して、ヒント列の件数も数え直す
+  const redraw = () => { railOpen = null; showRail(c); openRefs(c, rail); };
+  p.querySelectorAll("[data-off]").forEach(el => {
+    el.onclick = () => { setPreOff(c.id, el.dataset.off, true); redraw(); };
+  });
+  p.querySelectorAll("[data-on]").forEach(el => {
+    el.onclick = () => { setPreOff(c.id, el.dataset.on, false); redraw(); };
+  });
+}
+function hideRailPanel(rail){
+  document.getElementById("railpanel").classList.add("hide");
+  railOpen = null;
+  markOn(rail, null);
+}
+
+/* ホーム */
+function home(){
+  hideRail();
+  const d = dueCards();
+  const t = today();
+  const late = d.filter(c => S.cards[c.id].due < t).length;
+  const fixedN = CARDS.filter(c => S.cards[c.id].fixed).length;
+  const ready = DATA.books.filter(bookReady);
+  setHdr("");
+  let h = '<div class="card">';
+  h += '<div class="big">今日は ' + Math.min(d.length, cap()) + ' 枚</div>';
+  h += '<div class="dim">期日到来 ' + d.length + ' 枚（うち期日超過 ' + late + '）'
+     + ' ／ 暗唱 ' + (CARDS.length - refCards().length) + ' 枚・論証 '
+     + DATA.books.filter(b=>b.cards.length).length + '本</div>';
+  h += '<div class="dim">今日の分は<b>一度解いたカードの復習だけ</b>。未着手 '
+     + untouchedCards().length + ' 枚は「目次から選ぶ」で始める（一度解けば次から今日の分に入る）。</div>';
+  const lawN = CARDS.filter(c => !isRef(c) && isLaw(c)).length;
+  if(lawN) h += '<div class="dim">うち ' + lawN
+     + ' 枚は<b>条文どおり</b>（法律に書いてあることの整理）。暗唱には出すが、その日の最後に回る。</div>';
+  h += '<div class="dim">条文のあてはめ・制度の確認 ' + refCards().length
+     + ' 枚は暗唱に出さず、問題を解いている画面の下端から引ける。</div>';
+  if(fixedN) h += '<div class="dim">論証が直されたカード ' + fixedN + ' 枚を ' + FIX_INTERVAL + '日後に戻した</div>';
+  // ブロックがずれたときに記録を正しい札へ引っ越した報告。黙って直すと気づけないので出す
+  if(relinked.length) h += '<div class="dim">ブロックの位置が動いたので、解いた記録 '
+    + relinked.length + ' 件を正しい札に付け替えた</div>';
+  h += '<div class="row" style="margin-top:1rem">';
+  h += d.length ? '<button class="primary" id="go">はじめる</button>'
+                : '<span class="dim">期日が来ているカードはありません。</span>';
+  h += '<button id="goToc">目次から選ぶ</button>';
+  h += '<button id="goAll">期日を無視して回す</button>';
+  h += '</div></div>';
+
+  if(ready.length){
+    h += '<div class="card"><div class="book">通しモードが開いた論証</div>'
+       + '<div class="dim">全ブロックが2回続けて5。設例だけを見て全文を書く。</div><div class="row" style="margin-top:.6rem">';
+    ready.forEach((b,i) => { h += '<button data-full="' + esc(b.name) + '">' + esc(b.name) + '</button>'; });
+    h += '</div></div>';
+  }
+
+  h += '<div class="card"><div class="row"><div class="book grow">進捗</div>'
+     + '<button class="link" id="btnList">一覧を見る</button>'
+     + '<button class="link" id="btnRef">参照の一覧（' + refCards().length + '）</button>'
+     + '<button class="link" id="btnIO">書き出し／読み込み</button>'
+     + '<button class="link" id="btnMemo">メモ（' + memoCount() + '）</button>'
+     + '<button class="link" id="btnQa">質問と回答（' + qaCount() + '）</button>'
+     + '<button class="link" id="btnCap">1日の枚数（' + cap() + '）</button></div></div>';
+  view().innerHTML = h;
+
+  const go = document.getElementById("go");
+  if(go) go.onclick = pickSubject;
+  document.getElementById("goToc").onclick = toc;
+  document.getElementById("goAll").onclick = () => study(
+    CARDS.slice().sort((a,b)=>S.cards[a.id].due.localeCompare(S.cards[b.id].due)).slice(0, cap()));
+  document.getElementById("btnList").onclick = list;
+  document.getElementById("btnRef").onclick = refList;
+  document.getElementById("btnIO").onclick = io;
+  document.getElementById("btnMemo").onclick = memoList;
+  document.getElementById("btnQa").onclick = qaList;
+  document.getElementById("btnCap").onclick = () => {
+    const n = prompt("1日に出す枚数", cap());
+    if(n && +n > 0){ S.cap = Math.min(200, +n); save(); home(); }
+  };
+  view().querySelectorAll("[data-full]").forEach(el => {
+    el.onclick = () => fullMode(DATA.books.find(b => b.name === el.dataset.full));
+  });
+}
+
+/* 今日の分の科目を選ぶ（2026-09-13 こもごもさん指示）。
+   おすすめ＝最後に解いたカードの科目（そこに期日が無ければ、期日の枚数が一番多い科目）。
+   科目の並びは目次（分野表）の順 */
+function pickSubject(){
+  hideRail();
+  setHdr("");
+  const subs = [];
+  tocGroups().forEach(g => { if(!subs.includes(g.subject)) subs.push(g.subject); });
+  const rows = subs.map(s => ({s: s, n: dueCards(s).length})).filter(r => r.n);
+  if(!rows.length){ home(); return; }
+  const lastId = (S.last && S.last.card) || "";
+  const lastCard = lastId ? CARDS.find(x => x.id === lastId) : null;
+  let rec = lastCard && rows.find(r => r.s === lastCard.book.subject);
+  if(!rec) rec = rows.slice().sort((a,b) => b.n - a.n)[0];
+  const all = dueCards().length;
+  let h = '<div class="card"><div class="book">今日の分：どの科目を回す？</div>'
+    + '<div class="dim">期日の古い順に最大 ' + cap() + ' 枚。'
+    + (lastCard && rec.s === lastCard.book.subject ? '最後に解いた科目をおすすめにしている。'
+                                                   : '期日の枚数が一番多い科目をおすすめにしている。')
+    + '</div><div class="row" style="margin-top:1rem">'
+    + '<button class="primary" data-sub="' + esc(rec.s) + '">おすすめ：' + esc(rec.s)
+    + '（' + Math.min(rec.n, cap()) + '枚）</button></div>'
+    + '<div class="row" style="margin-top:.6rem">';
+  rows.filter(r => r !== rec).forEach(r => {
+    h += '<button data-sub="' + esc(r.s) + '">' + esc(r.s) + '（期日 ' + r.n + '）</button>';
+  });
+  h += '<button data-sub="">全科目（期日 ' + all + '）</button>'
+     + '<button id="h">ホーム</button></div></div>';
+  view().innerHTML = h;
+  view().querySelectorAll("[data-sub]").forEach(el => {
+    el.onclick = () => {
+      dueSub = el.dataset.sub || null;
+      study(dueCards(dueSub).slice(0, cap()));
+    };
+  });
+  document.getElementById("h").onclick = home;
+}
+
+/* 1枚ずつ回す。back は終わったときの戻り先（目次から始めたら目次に戻る） */
+function study(queue, back){
+  let i = 0;
+  // ひとつ前に戻ったときに、そこで付けた判定を取り消せるように、採点前の状態を積んでおく
+  const undo = [];
+  function one(){
+    // 最後に解いた論証を渡す（終了画面の「次の論証へ」が体系順の次を出すため）
+    if(i >= queue.length){
+      done(queue.length, back, queue.length ? queue[queue.length - 1].book : null);
+      return;
+    }
+    const c = queue[i];
+    const st = S.cards[c.id];
+    // 最後に触った札を控える（目次を開いたとき、その場所を開いて見せる）
+    S.last = { card: c.id, at: new Date().toISOString() };
+    save();
+    // 答えを隠すと入力欄ごと消えるので、書きかけを控えておいて出し直す
+    let memoDraft = "";
+    const memoNow = () => {
+      const el = document.getElementById("memoIn");
+      return el ? el.value : memoDraft;
+    };
+    const flushMemo = () => {
+      const t = String(memoNow() || "").trim();
+      memoDraft = "";
+      if(t) addMemo(t, c);
+    };
+    setHdr((i+1) + " / " + queue.length);
+    let h = '<div class="card">';
+    h += '<div class="meta"><span class="book">' + esc(c.book.name) + '</span>'
+       + '<span class="pill">' + esc(c.book.subject) + '</span>'
+       + '<span>' + esc(rankLine(c.book.rank)) + '</span></div>';
+    h += '<div class="block">' + esc(c.block) + srcBadge(c) + '</div>';
+    if(c.kind === "cloze"){
+      h += '<div class="body">' + deco(holes(c.masked, c.answers), c.notes) + '</div>';
+      h += '<div id="noteBox">' + noteList(c.notes, false) + '</div>';
+    }else{
+      h += '<div class="dim">このブロックには穴がありません（太字なし）。'
+         + '<b>見出しだけを見て、本文を思い出してから</b>答えを見る。</div>';
+    }
+    if(st.fixed) h += '<div class="dim" style="margin-top:.5rem">※ 論証が直されたカード。直った箇所に注意。</div>';
+    h += '<div class="row" style="margin-top:1rem"><button class="primary" id="reveal">答えを見る</button>'
+       + '<button class="sub" id="back"' + (i > 0 ? '' : ' disabled') + '>もどる</button>'
+       + '<button class="sub" id="skip">とばす</button>'
+       + '<span class="grow"></span>'
+       + '<button class="link" id="toRef">暗唱しなくてよい（参照に回す）</button></div>';
+    h += '<div id="ansBox"></div></div>';
+    view().innerHTML = h;
+    showRail(c);
+    document.getElementById("skip").onclick = () => { flushMemo(); i++; one(); };
+    const bk = document.getElementById("back");
+    if(bk && i > 0) bk.onclick = () => {
+      flushMemo();
+      i--;
+      const u = undo.pop();
+      // 直前に判定を付けていたら、その採点を取り消してからその札に戻る
+      if(u && u.index === i){ S.cards[u.id] = u.state; save(); }
+      else if(u){ undo.push(u); }
+      one();
+    };
+    document.getElementById("toRef").onclick = () => {
+      flushMemo();
+      setRef(c.id, true);           // 条文を読めば済むもの・制度の確認はここで外す
+      i++; one();
+    };
+    let shown = false;
+    document.getElementById("reveal").onclick = () => {
+      if(shown){                       // もう一度押すと隠れる（自分でもう一周できるように）
+        memoDraft = memoNow();         // 書きかけのメモは消さない
+        clearHoles();
+        const nb0 = document.getElementById("noteBox");
+        if(nb0) nb0.innerHTML = noteList(c.notes, false);
+        document.getElementById("ansBox").innerHTML = "";
+        document.getElementById("reveal").textContent = "答えを見る";
+        shown = false;
+        return;
+      }
+      let a = '<div class="ans">';
+      if(c.kind === "cloze"){
+        // 答えは上の問題文の空欄に赤字で入る。ここでは重ねて並べない
+        fillHoles(c.answers);
+        const nb = document.getElementById("noteBox");
+        if(nb) nb.innerHTML = noteList(c.notes, true);
+      }else{
+        a += '<div class="body">' + deco(emph(c.body), c.notes) + '</div>';
+        a += noteList(c.notes, true);
+      }
+      a += kiBox(c);
+      if(c.check) a += '<div class="check">' + md(c.check) + '</div>';
+      // 「採点チェックリストは型の骨組み表を見る」という案内は消した（2026-08-08）。
+      // どこを見ればいいのか分からず場所を取るだけだったので、その枠を「争いアリ」に譲る
+      // 争いアリのときに開く「対立構造」を判例表より上に置く（2026-08-08 こもごもさん指示）
+      a += gakuBox(c);
+      a += hanreiBox(c.book, c.notes);
+      a += qaBox(c);
+      a += '<div class="grades">'
+         + gbtn(5) + gbtn(4) + gbtn(3) + gbtn(2) + gbtn(1)
+         + '</div>';
+      a += '<div class="dim" style="margin-top:.5rem">いまの間隔 ' + (st.interval||NEW_INTERVAL) + '日</div>';
+      a += memoBox();
+      a += '</div>';
+      document.getElementById("ansBox").innerHTML = a;
+      const mi = document.getElementById("memoIn");
+      if(mi) mi.value = memoDraft;
+      document.getElementById("reveal").textContent = "答えを隠す";
+      shown = true;
+      view().querySelectorAll("[data-g]").forEach(el => {
+        el.onclick = () => {
+          flushMemo();               // メモは判定と一緒に保存する
+          undo.push({id:c.id, index:i, state:JSON.parse(JSON.stringify(S.cards[c.id]))});
+          grade(c.id, +el.dataset.g);
+          i++; one();
+        };
+      });
+    };
+  }
+  // 数字だけ出す。「完全」「言葉落ち」等の説明は付けない
+  // （2026-07-30 こもごもさん指示：判定は自分の感覚で付ける）
+  function gbtn(g){
+    return '<button data-g="' + g + '">' + g + '</button>';
+  }
+  one();
+}
+
+/* 通しモード（設例だけ見て全文） */
+function fullMode(b){
+  const n = (S.books[b.name] && S.books[b.name].setsurei) || 0;
+  const s = b.setsurei.length ? b.setsurei[n % b.setsurei.length] : "（設例なし）";
+  setHdr("通し");
+  let h = '<div class="card"><div class="meta"><span class="book">' + esc(b.name) + '</span>'
+        + '<span>' + esc(rankLine(b.rank)) + '</span></div>';
+  h += '<div class="setsurei">' + esc(s) + '</div>';
+  h += '<div class="dim">規範を、条文と理由付けを入れて全文書く。思い出せないところは「飛んだ」と書く。</div>';
+  h += '<div class="row" style="margin-top:1rem"><button class="primary" id="rv">答えを見る</button></div>';
+  h += '<div id="ansBox"></div></div>';
+  view().innerHTML = h;
+  // 通しでも、その論証に出てくる条文と前提は引ける
+  const allCites = [];
+  b.cards.forEach(c => (c.cites || []).forEach(k => { if(!allCites.includes(k)) allCites.push(k); }));
+  showRail({book:b, cites:allCites});
+  document.getElementById("rv").onclick = () => {
+    // 通しでは注釈の番号は出さない（本1冊ぶんで番号が重なるため）。引用の点線だけ残る
+    let a = '<div class="ans"><div class="body">' + deco(emph(b.full), null) + '</div>'
+          + gakuBox(b) + hanreiBox(b)    // 対立構造を判例表より上に（2026-08-08）
+          + qaBox(b);                    // 通しでは論証1本ぶんの質問をまとめて出す
+    a += '<div class="grades">'
+       + '<button data-g="5">5</button><button data-g="4">4</button>'
+       + '<button data-g="3">3</button><button data-g="2">2</button>'
+       + '<button data-g="1">1</button></div>' + memoBox() + '</div>';
+    document.getElementById("ansBox").innerHTML = a;
+    document.getElementById("rv").disabled = true;
+    view().querySelectorAll("[data-g]").forEach(el => {
+      el.onclick = () => {
+        const mi = document.getElementById("memoIn");
+        const mt = mi ? String(mi.value || "").trim() : "";
+        if(mt) addMemo(mt, {id:"", book:b}, "通し");
+        const g = +el.dataset.g;
+        S.books[b.name] = S.books[b.name] || {};
+        S.books[b.name].setsurei = n + 1;
+        S.books[b.name].last = today();
+        S.books[b.name].grade = g;
+        if(g <= 2){                       // ブロックに戻す
+          b.cards.forEach(c => { S.cards[c.id].streak5 = 0;
+                                 S.cards[c.id].due = addDays(today(), 3);
+                                 S.cards[c.id].interval = 3; });
+        }else{
+          b.cards.forEach(c => {          // 通しで通ったら本全体の間隔を伸ばす
+            const st = S.cards[c.id];
+            st.interval = Math.max(st.interval || 3, g === 5 ? 60 : 30);
+            st.due = addDays(today(), st.interval);
+          });
+        }
+        save();
+        home();
+      };
+    });
+  };
+}
+
+/* まだカニに読まれていないメモの一覧 */
+function memoList(){
+  setHdr("");
+  hideRail();
+  const ms = (S.memos || []).slice().reverse();
+  let h = '<div class="card"><div class="book">疑問・気づきのメモ（' + ms.length + '）</div>'
+    + '<div class="dim">カニが朝（「おはよう」）読んで返事をする。読まれたぶんはここから消える。'
+    + '<b>いま消すと、カニは読まないまま無くなる。</b></div>';
+  if(!ms.length) h += '<div class="dim" style="margin-top:.8rem">まだメモはありません。</div>';
+  ms.forEach(m => {
+    h += '<div class="memoitem"><div class="src">' + esc((m.at || "").slice(0,16).replace("T"," "))
+       + '　' + esc(m.book || "") + (m.block ? '　' + esc(m.block) : '')
+       + ' <button class="link" data-del="' + esc(m.id) + '">消す</button></div>'
+       + '<div class="txt">' + esc(m.text || "") + '</div></div>';
+  });
+  h += '</div>';
+  view().innerHTML = h;
+  view().querySelectorAll("[data-del]").forEach(el => {
+    el.onclick = () => {
+      // 消した目印を残す（残さないと、別の端末の控えから次の同期で戻ってくる）
+      S.memosGone = ((S.memosGone || []).concat([el.dataset.del])).slice(-200);
+      S.memos = (S.memos || []).filter(x => x.id !== el.dataset.del);
+      save();
+      memoList();
+    };
+  });
+}
+
+/* 質問と回答の一覧（ホームから読む・2026-08-09 こもごもさん指示）。
+   ブロックを解いているときは該当ブロックの分しか出ないので、
+   「前に何を聞いたか」を通しで読み返す入口をホームにも置く。
+
+   ⚠️ 2026-08-10 こもごもさん要望で作り替えた。以前は科目＞論証で畳んでいたが、
+   (1) 新しい順に読みたい (2) その質問から該当論証に飛びたい、の2点が満たせなかった。
+   いまは**日付の新しい順に平らに並べ、各行から直接その論証・そのブロックを解ける**。
+   日付は質問文の「（2026-08-08）」を build が拾ったもの。無い行は末尾にファイルの並びのまま。 */
+function qaCount(){
+  return DATA.books.reduce((n, b) => n + ((b.qa || []).length), 0);
+}
+function qaList(){
+  setHdr("");
+  hideRail();
+  const items = [];
+  DATA.books.forEach(b => (b.qa || []).forEach(r => items.push({b:b, r:r})));
+  // 新しい順。日付が無い行だけ末尾に回す（並べ替えの根拠が無いので、ファイルの順のまま置く）。
+  // sort は安定なので、同じ日付・日付なしの中の並びは崩れない
+  items.sort((x, y) => {
+    const dx = x.r[4] || '', dy = y.r[4] || '';
+    if(dx === dy) return 0;
+    if(!dx) return 1;
+    if(!dy) return -1;
+    return dx < dy ? 1 : -1;
+  });
+  let h = '<div class="card"><div class="book">質問と回答（' + items.length + '）</div>'
+    + '<div class="dim">暗唱中のメモに書いた疑問と、カニが朝にDBで裏を取って返した答え。'
+    + '<b>新しい順。</b>見出しを押すと、その論証のそのブロックから解ける。'
+    + '同じものが、その論証を解いて答えを見たときにも出る。</div>';
+  if(!items.length){
+    h += '<div class="dim" style="margin-top:.8rem">まだ質問と回答はありません。</div>';
+  }
+  h += '</div>';
+  items.forEach((it, k) => {
+    const r = it.r;
+    // 飛び先は「第N」のカード。参照に回したブロックは解けないので飛ばさない（見出しは出す）
+    const cs = cardsOf(it.b);
+    const c  = r[0] ? cs.find((x, i) => blockNo(x, i) === String(r[0])) : null;
+    const go = (c && !isRef(c)) ? ' data-qa="' + k + '"' : '';
+    h += '<div class="card">'
+       + '<div class="dim">' + esc(it.b.subject) + (r[4] ? '　' + esc(r[4]) : '') + '</div>'
+       + '<' + (go ? 'button class="nm"' + go : 'div class="book"') + '>'
+       + esc(it.b.name) + (r[1] ? '　' + esc(r[1]) : '')
+       + '</' + (go ? 'button' : 'div') + '>'
+       + '<div style="margin-top:.5rem"><span class="qq">Q</span> ' + md(r[2])
+       + '<br><span class="qq">A</span> ' + md(r[3]) + '</div></div>';
+  });
+  view().innerHTML = h;
+  view().querySelectorAll("[data-qa]").forEach(el => {
+    el.onclick = () => {
+      const it = items[+el.dataset.qa];
+      const cs = cardsOf(it.b);
+      const c  = cs.find((x, i) => blockNo(x, i) === String(it.r[0]));
+      startToc([it.b], cs.indexOf(c), qaList);
+    };
+  });
+}
+
+/* 参照の一覧（暗唱に出していないもの） */
+function refList(){
+  setHdr("");
+  hideRail();
+  const refs = refCards();
+  let h = '<div class="card"><div class="book">参照（暗唱に出していない ' + refs.length + ' 枚）</div>'
+    + '<div class="dim">条文のあてはめと制度の確認。暗唱カードを解いている画面の下端'
+    + '「この論証の前提」からも開ける。<b>暗唱すべき規範が混ざっていたら「暗唱に戻す」を押す。</b></div></div>';
+  DATA.books.forEach(b => {
+    const mine = b.cards.filter(x => isRef(Object.assign({book:b}, x)));
+    if(!mine.length) return;
+    h += '<div class="card"><div class="book">' + esc(b.name) + '</div>';
+    mine.forEach(c => {
+      h += '<div class="art" style="margin-top:.7rem">'
+         + '<div class="block" style="font-size:.92rem">' + esc(c.block)
+         + (c.rate ? ' <span class="pill">条文率' + c.rate + '%</span>' : '')
+         + (c.answers.length ? '' : ' <span class="pill">覚える語の指定なし</span>') + '</div>'
+         + '<div class="body">' + deco(emph(c.body), null) + '</div>'
+         + '<button class="link" data-back="' + esc(c.id) + '">暗唱に戻す</button></div>';
+    });
+    h += '</div>';
+  });
+  view().innerHTML = h;
+  view().querySelectorAll("[data-back]").forEach(el => {
+    el.onclick = () => { setRef(el.dataset.back, false); refList(); };
+  });
+}
+
+/* 目次の並び（科目 ＞ 分野 ＞ 論証＝体系順）を平らにする。「次の論証」を決めるのに使う */
+function flatBooks(){
+  const out = [];
+  tocGroups().forEach(g => g.books.forEach(b => out.push(b)));
+  return out;
+}
+/* 体系順で次に来る論証。暗唱カードが1枚も無いもの（参照だけ）は飛ばす。
+   末尾まで行ったら null（そこで「次の論証へ」は出さない） */
+function nextBookAfter(b){
+  if(!b) return null;
+  const all = flatBooks();
+  const i = all.indexOf(b);
+  if(i < 0) return null;
+  for(let k = i + 1; k < all.length; k++){
+    if(cardsOf(all[k]).some(c => !isRef(c))) return all[k];
+  }
+  return null;
+}
+function done(n, back, lastBook){
+  setHdr("");
+  hideRail();
+  // 目次から入ったときだけ「次の論証へ」を出す（2026-08-09 こもごもさん要望）。
+  // 目次を開き直して次を探す手間を無くす。並びは分野表どおりの体系順
+  const nx = back ? nextBookAfter(lastBook) : null;
+  view().innerHTML = '<div class="card"><div class="big">' + n + ' 枚おわり</div>'
+    + '<div class="dim">期日は自動で伸びた。期日が来ているものは残り '
+    + (!back && dueSub ? esc(dueSub) + ' で ' + dueCards(dueSub).length + ' 枚（全科目 '
+                         + dueCards().length + ' 枚）' : dueCards().length + ' 枚') + '。</div>'
+    + '<div class="row" style="margin-top:1rem">'
+    + (nx ? '<button class="primary" id="nx">次の論証へ（' + esc(nx.name) + '）</button>' : '')
+    + (back ? '<button class="' + (nx ? '' : 'primary ') + '" id="bk">目次にもどる</button>' : '')
+    + '<button class="' + (back ? '' : 'primary ') + '" id="again">'
+    + (!back && dueSub ? esc(dueSub) + 'の期日の分を続ける' : '期日の分を続ける') + '</button>'
+    + '<button id="h">ホーム</button></div></div>';
+  const nb = document.getElementById("nx");
+  if(nb) nb.onclick = () => startToc([nx]);
+  const bk = document.getElementById("bk");
+  if(bk) bk.onclick = back;
+  document.getElementById("again").onclick = () => {
+    // 目次から来たときは科目を選び直してもらう。今日の分から来たときは同じ科目を続ける
+    if(back){ pickSubject(); return; }
+    const d = dueCards(dueSub).slice(0, cap());
+    d.length ? study(d) : pickSubject();
+  };
+  document.getElementById("h").onclick = home;
+}
+
+/* ---------- 目次 ---------- */
+/* 好きな分野・論証・ブロックから始める（短答アプリの目次と同じ考え方）。
+   ブロックを押すと、その論証の末尾まで順に出す。
+   目次から解いた分も採点・期日の伸ばし方は今日の分とまったく同じ
+   （つまみ食い用の別枠は作らない。記録が二重管理になるのを避ける）。 */
+function cardsOf(b){ return CARDS.filter(c => c.book === b); }
+function tocGroups(){
+  const groups = [];
+  (DATA.toc || []).forEach(g => groups.push({subject:g.subject, field:g.field, books:[]}));
+  DATA.books.filter(b => b.cards.length)
+    .slice().sort((a,b) => (a.order||0) - (b.order||0) || a.name.localeCompare(b.name))
+    .forEach(b => {
+      let g = groups.find(x => x.subject === b.subject && x.field === b.field);
+      if(!g){ g = {subject:b.subject, field:b.field, books:[]}; groups.push(g); }
+      g.books.push(b);
+    });
+  return groups.filter(g => g.books.length);
+}
+/* チップの色。判定を付けていないものは灰（推測で色を付けない） */
+function chipClass(c){
+  if(isRef(c)) return "chip ref";
+  const g = S.cards[c.id].grade;
+  if(g == null) return "chip";
+  if(g >= 4) return "chip ok";
+  if(g === 3) return "chip mid";
+  return "chip ng";
+}
+function blockNo(c, i){
+  const m = /第(\d+)/.exec(c.block);
+  return m ? m[1] : String(i + 1);
+}
+function queueOf(bs, from){       // 論証の配列 → 出す順（参照は飛ばす）
+  let q = [];
+  bs.forEach((b, k) => {
+    const cs = cardsOf(b);
+    q = q.concat((k === 0 && from ? cs.slice(from) : cs).filter(c => !isRef(c)));
+  });
+  return q;
+}
+function startToc(bs, from, back){
+  const q = queueOf(bs, from || 0);
+  if(!q.length){ alert("ここには暗唱するカードがありません（参照だけ）"); return; }
+  study(q, back || toc);   // 終わったら来た画面に戻る（質問と回答の一覧から入ったとき用）
+}
+function toc(){
+  setHdr("");                       // 見出しの「目次」ボタンと二重に出さない
+  hideRail();
+  const t = today();
+  let h = '<div class="card"><div class="book">目次</div>'
+    + '<div class="dim"><b>科目 → 分野の順に押して開く。</b>好きなところから始める。'
+    + '<b>ブロックを押すと、その論証の最後まで</b>'
+    + '順に出す。論証名を押せばその論証の頭から、「この分野を丸ごと出す」で分野ぜんぶ。'
+    + '採点と期日の伸び方は今日の分とまったく同じ。</div>'
+    + '<div class="dim" style="margin-top:.4rem">'
+    + '<span class="chip" style="cursor:default">未</span> まだ判定なし　'
+    + '<span class="chip ok" style="cursor:default">4-5</span> 出た　'
+    + '<span class="chip mid" style="cursor:default">3</span> 結論落ち　'
+    + '<span class="chip ng" style="cursor:default">1-2</span> 出ない　'
+    + '<span class="chip ref" style="cursor:default">参</span> 参照　'
+    + '<span class="dot">●</span> 期日到来</div></div>';
+  const groups = tocGroups();
+  // 科目ごとの合計（畳んだままでも「どこに何枚あって、何枚が期日か」が見えるように summary に出す）
+  const subN = {};
+  groups.forEach(g => {
+    const mine = g.books.reduce((a, b) => a.concat(cardsOf(b)), []).filter(c => !isRef(c));
+    const s = subN[g.subject] || (subN[g.subject] = {n:0, due:0});
+    s.n += mine.length;
+    s.due += mine.filter(c => S.cards[c.id].due <= t).length;
+  });
+  // 最後に解いた札の居場所。ここだけ開いた状態で出し、光らせて、そこまで送る
+  const lastId = (S.last && S.last.card) || "";
+  const lastCard = lastId ? CARDS.find(x => x.id === lastId) : null;
+  const lastBook = lastCard ? lastCard.book.name : "";
+  const lastSub = lastCard ? lastCard.book.subject : "";
+  const lastField = lastCard ? lastCard.book.field : "";
+  let sub = null;
+  groups.forEach((g, gi) => {
+    // 科目が変わったら、前の科目を閉じて次の科目を開く（科目は既定で畳む）
+    if(g.subject !== sub){
+      if(sub !== null) h += '</details>';
+      sub = g.subject;
+      const s = subN[sub];
+      h += '<details class="subject"' + (sub === lastSub ? ' open' : '')
+         + '><summary>' + esc(sub)
+         + '<span class="n">' + s.n + '枚' + (s.due ? '・期日 ' + s.due : '') + '</span></summary>';
+    }
+    const cs = g.books.reduce((a, b) => a.concat(cardsOf(b)), []);
+    const mine = cs.filter(c => !isRef(c));
+    const due = mine.filter(c => S.cards[c.id].due <= t).length;
+    // 分野は畳んだ状態で出す（2026-07-30 こもごもさん指示。全部開くと目次が長すぎて見渡せない）
+    h += '<details class="field"'
+       + (g.subject === lastSub && g.field === lastField ? ' open' : '') + '><summary>'
+       + esc(g.field) + '<span class="n">' + mine.length + '枚'
+       + (due ? '・期日 ' + due : '') + '</span></summary>'
+       + '<button class="link" data-g="' + gi + '">この分野を丸ごと出す（'
+       + mine.length + '枚）</button>';
+    g.books.forEach(b => {
+      const here = b.name === lastBook;
+      h += '<div class="tocbook' + (here ? ' here' : '') + '"'
+         + (here ? ' id="tocHere"' : '') + '><button class="nm" data-b="' + esc(b.name) + '">'
+         + esc(b.name) + '</button> <span class="pill">' + (b.rank || '—') + '</span>'
+         + (bookReady(b) ? ' <span class="pill case">通し可</span>' : '')
+         + (here ? ' <span class="last">ここまで</span>' : '')
+         + '<div class="chips">';
+      cardsOf(b).forEach((c, i) => {
+        const ref = isRef(c);
+        const st = S.cards[c.id];
+        const dot = (!ref && st.due <= t) ? '<span class="dot">●</span>' : '';
+        h += '<button class="' + chipClass(c) + (c.id === lastId ? ' here' : '') + '" title="' + esc(c.block)
+           + (ref ? '（参照。暗唱に出していない）'
+                  : '／次の期日 ' + st.due + (st.grade != null ? '・前回 ' + st.grade : '')) + '"'
+           + (ref ? ' disabled' : ' data-c="' + esc(c.id) + '"') + '>'
+           + esc(blockNo(c, i)) + dot + '</button>';
+      });
+      h += '</div></div>';
+    });
+    h += '</details>';
+  });
+  if(sub !== null) h += '</details>';   // 最後の科目を閉じる
+  view().innerHTML = h;
+  // 開いた場所が画面の外だと気づけないので、そこまで送る
+  const hereEl = document.getElementById("tocHere");
+  if(hereEl) hereEl.scrollIntoView({block:"center"});
+  view().querySelectorAll("[data-g]").forEach(el => {
+    el.onclick = () => startToc(groups[+el.dataset.g].books, 0);
+  });
+  view().querySelectorAll("[data-b]").forEach(el => {
+    el.onclick = () => startToc([DATA.books.find(b => b.name === el.dataset.b)], 0);
+  });
+  view().querySelectorAll("[data-c]").forEach(el => {
+    el.onclick = () => {
+      const c = CARDS.find(x => x.id === el.dataset.c);
+      startToc([c.book], cardsOf(c.book).indexOf(c));
+    };
+  });
+}
+
+/* 一覧 */
+function list(){
+  setHdr("");
+  hideRail();
+  let h = '<div class="card"><div class="book">論証ごとの状態</div><div class="scroll"><table>'
+        + '<tr><th>論証</th><th>ランク</th><th>枚</th><th>次の期日</th><th>直近</th><th>通し</th></tr>';
+  DATA.books.forEach(b => {
+    if(!b.cards.length) return;
+    const sts = b.cards.map(c => S.cards[c.id]);
+    const due = sts.map(s => s.due).sort()[0];
+    const g = sts.map(s => s.grade).filter(x => x != null);
+    const avg = g.length ? (g.reduce((a,c)=>a+c,0)/g.length).toFixed(1) : "—";
+    h += '<tr><td>' + esc(b.name) + '</td><td>' + (b.rank||"—") + '</td><td>' + b.cards.length
+       + '</td><td' + (due <= today() ? ' class="due"' : '') + '>' + due + '</td><td>' + avg
+       + '</td><td>' + (bookReady(b) ? '可' : '—') + '</td></tr>';
+  });
+  h += '</table></div></div>';
+  view().innerHTML = h;
+}
+
+/* 書き出し／読み込み */
+function io(){
+  setHdr("");
+  hideRail();
+  const json = JSON.stringify(S, null, 1);
+  let h = '<div class="card"><div class="book">GitHubへの自動保存</div>'
+    + '<div class="dim">鍵を1回貼ると、以後は解くたびに自動で '
+    + esc(C.owner + "/" + C.repo) + ' に保存される。'
+    + '起動時には逆に読み込むので、<b>iPhoneとPCの進捗が揃う</b>。'
+    + '鍵はこの端末の中だけに残る（アプリには入っていない）。</div>'
+    + '<div class="row" style="margin-top:.7rem">'
+    + '<input id="tok" type="password" placeholder="鍵（ghp_… / github_pat_…）" '
+    + 'style="flex:1;min-width:12rem;font-size:1rem;padding:.5rem">'
+    + '<button class="primary" id="tokSave">' + (cloudOn() ? "入れ替える" : "保存する") + '</button>'
+    + (cloudOn() ? '<button id="tokDel">やめる</button>' : '')
+    + '</div>'
+    + '<div class="row" style="margin-top:.5rem">'
+    + '<button id="syncNow">いま同期する</button>'
+    + '<button id="tokTest">鍵を試す</button>'
+    + '</div>'
+    + '<div class="dim" style="margin-top:.4rem" id="cloudMsg">'
+    + esc(cloudOn() ? (cloudState || "待機") : "まだ鍵が無い") + '</div>'
+    + (cloudOn() ? '<div class="dim" style="margin-top:.2rem">いま入っている鍵：'
+                   + esc(tokShape()) + '（正しければ 93文字前後・先頭 github_pat_）</div>' : '')
+    + '</div>';
+  h += '<div class="card"><div class="book">進捗の書き出し</div>'
+    + '<div class="dim">カニに見せる用。<b>iPhoneなら「iPhone：共有して保存」</b>を押し、'
+    + '「“ファイル”に保存」→ <b>iCloud Drive の「暗唱」フォルダ</b>を選ぶ。'
+    + 'PCに同期されるので、カニはそこから読める。'
+    + 'PCで解いたときは「コピー」して GoMo\\暗唱記録.json に貼る。</div>'
+    + '<div class="row" style="margin-top:.7rem"><button class="primary" id="cp">コピー</button>'
+    + '<button id="sh">iPhone：共有して保存</button>'
+    + '<button id="dl">ファイルに保存</button><span class="dim" id="msg"></span></div>'
+    + '<textarea id="out" readonly>' + esc(json) + '</textarea></div>';
+  h += '<div class="card"><div class="book">進捗の読み込み</div>'
+    + '<div class="dim">別の端末で書き出したものを貼って取り込む（いまの進捗は上書きされる）。</div>'
+    + '<textarea id="in" placeholder="ここに貼る"></textarea>'
+    + '<div class="row"><button id="imp">取り込む</button></div></div>';
+  view().innerHTML = h;
+  document.getElementById("tokSave").onclick = async () => {
+    const v = document.getElementById("tok").value.trim();
+    if(!v){ cloudState = "鍵が空"; paintCloud(); return; }
+    C.token = v; cloudSaveCfg();
+    document.getElementById("tok").value = "";
+    cloudState = "確かめている"; paintCloud();
+    await cloudPull();
+    await cloudPush(true);
+    io();
+  };
+  const del = document.getElementById("tokDel");
+  if(del) del.onclick = () => {
+    C.token = ""; cloudSaveCfg(); cloudState = ""; cloudSha = null; paintCloud(); io();
+  };
+  /* 鍵そのものが通るか（GitHubに自分が誰か聞くだけ）→ リポジトリの権限と切り分ける */
+  document.getElementById("tokTest").onclick = async () => {
+    if(!cloudOn()){ cloudState = "まだ鍵が無い"; paintCloud(); return; }
+    cloudState = "試している"; paintCloud();
+    try{
+      const r1 = await fetch("https://api.github.com/user", { cache:"no-store", headers:{
+        "Authorization": "Bearer " + C.token, "Accept": "application/vnd.github+json" } });
+      if(!r1.ok){ cloudState = "鍵が通らない（" + (await ghWhy(r1)) + "）"; paintCloud(); return; }
+      const me = await r1.json();
+      const r2 = await ghFetch("GET");
+      if(r2.status === 404){
+        cloudState = "鍵は " + me.login + " として通った。ただし "
+          + C.owner + "/" + C.repo + " が見えない（対象リポジトリか権限の選び忘れ）";
+      }else if(!r2.ok){
+        cloudState = "鍵は " + me.login + " として通った。読み込みで " + (await ghWhy(r2));
+      }else{
+        cloudState = "鍵は " + me.login + " として通り、リポジトリも読めた";
+      }
+    }catch(e){ cloudState = "つながらない（" + e.message + "）"; }
+    paintCloud();
+  };
+  document.getElementById("syncNow").onclick = async () => {
+    if(!cloudOn()){ cloudState = "まだ鍵が無い"; paintCloud(); return; }
+    const changed = await cloudPull();
+    await cloudPush(true);
+    if(changed) home(); else paintCloud();
+  };
+  const msg = document.getElementById("msg");
+  document.getElementById("cp").onclick = () => {
+    const ta = document.getElementById("out");
+    ta.select();
+    if(navigator.clipboard) navigator.clipboard.writeText(json).then(
+      () => msg.textContent = "コピーした", () => msg.textContent = "自分でコピーして");
+    else{ document.execCommand("copy"); msg.textContent = "コピーした"; }
+  };
+  // iPhone：共有シートを開いて「"ファイル"に保存」→ iCloud Drive\暗唱 に置いてもらう。
+  // iOSは共有できるファイルの種類を絞っているので、通る形を順に試す（2026-07-30）。
+  // 何が起きたかを画面に出す——黙って失敗すると原因が分からない
+  document.getElementById("sh").onclick = async () => {
+    const tries = [
+      ["テキスト（.txt）", new File([json], "暗唱記録.txt", {type:"text/plain"})],
+      ["JSON（.json）",    new File([json], "暗唱記録.json", {type:"application/json"})],
+    ];
+    if(!navigator.share){ msg.textContent = "この端末に共有の仕組みが無い"; return; }
+    for(const [name, f] of tries){
+      if(navigator.canShare && !navigator.canShare({files:[f]})) continue;
+      try{
+        await navigator.share({files:[f], title:"暗唱記録"});
+        msg.textContent = name + "で共有した";
+        return;
+      }catch(e){
+        if(e && e.name === "AbortError"){ msg.textContent = "やめた"; return; }
+      }
+    }
+    try{                                  // ファイルが駄目なら本文だけ送る（メモ等に貼れる）
+      await navigator.share({title:"暗唱記録", text:json});
+      msg.textContent = "本文として共有した（ファイルは断られた）";
+    }catch(e){
+      msg.textContent = (e && e.name === "AbortError") ? "やめた"
+        : "共有できなかった（" + ((e && e.name) || "不明") + "）。「ファイルに保存」を試す";
+    }
+  };
+  document.getElementById("dl").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([json], {type:"application/json"}));
+    a.download = "暗唱記録.json";
+    a.click();
+    msg.textContent = "保存した";
+  };
+  document.getElementById("imp").onclick = () => {
+    try{
+      const o = JSON.parse(document.getElementById("in").value);
+      if(!o || !o.cards) throw 0;
+      S = Object.assign({v:1, cards:{}, books:{}}, o);
+      sync(); save(); home();
+    }catch(e){ alert("読み込めなかった（JSONが壊れている）"); }
+  };
+}
+
+/* ---------- 起動 ---------- */
+load();
+if(!storeOk) document.getElementById("noStore").classList.remove("hide");
+sync();
+document.getElementById("btnHome").onclick = home;
+document.getElementById("btnToc").onclick = toc;
+/* 明るさの切り替え（2026-08-08 こもごもさん要望）。
+   端末の設定には従わず、押した選択だけを覚える。進捗（KEY）とは別の鍵に入れるので、
+   GitHub同期には乗らない＝端末ごとに好きな明るさにできる。 */
+function paintTheme(){
+  const dark = document.documentElement.dataset.theme === "dark";
+  const b = document.getElementById("btnTheme");
+  if(b){
+    // ☀（U+2600）は端末によって絵文字（色付き）で描かれてしまうので使わない。
+    // ☼（U+263C）と☾（U+263E）には絵文字の形が無く、どの端末でも単色の字として出る
+    b.textContent = dark ? "☼" : "☾";
+    b.title = dark ? "紙の色に戻す" : "暗くする";
+  }
+  // iPhoneでホーム画面から開いたときの上下の帯の色も合わせる（合わせないと白いままで浮く）
+  const m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute("content", dark ? "#14161a" : "#f4f5f7");
+}
+document.getElementById("btnTheme").onclick = () => {
+  const dark = document.documentElement.dataset.theme === "dark";
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  try{ localStorage.setItem("gomo_anshou_theme", dark ? "light" : "dark"); }catch(e){}
+  paintTheme();
+};
+paintTheme();
+/* いつでも手で送れるようにしておく（30秒待たずに確定させたいとき・端末を持ち替えるとき） */
+document.getElementById("btnSave").onclick = async () => {
+  if(!cloudOn()){
+    cloudState = "鍵が無い（書き出し／読み込みで貼る）";
+    paintCloud();
+    return;
+  }
+  await cloudPush(true);
+};
+window.addEventListener("resize", fitRail);   // 画面を回したときに高さを測り直す
+home();
+paintCloud();
+/* 起動のたびに「読み込む → 送り返す」。送信が1回落ちても次に開いたときに追いつく */
+if(cloudOn()){
+  (async () => {
+    const changed = await cloudPull();
+    if(changed){ sync(); home(); }
+    await cloudPush(true);
+  })();
+}
+</script>
+<script>
+"use strict";
+/* 起動係：論証データは公開ページに入れず、非公開の置き場から鍵で読む。
+   読んだデータはこの端末の中（IndexedDB）に残し、変わったときだけ読み直す。 */
+(function(){
+  const CKEY = "gomo_anshou_cloud_v1";
+  const DATA_PATH = "cards_data.json";
+  const API = "https://api.github.com";
+  let conf = { owner:"xnrmjghn6b-code", repo:"anshou-progress", token:"" };
+  try{ Object.assign(conf, JSON.parse(localStorage.getItem(CKEY) || "{}")); }catch(e){}
+  const view = () => document.getElementById("view");
+  function say(t){ view().innerHTML = '<div class="card"><div class="dim" id="bootMsg"></div></div>';
+                   document.getElementById("bootMsg").textContent = t; }
+  function db(){ return new Promise((ok, ng) => {
+    const r = indexedDB.open("gomo_anshou_data", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); }); }
+  async function getCache(){ try{ const d = await db(); return await new Promise((ok, ng) => {
+    const q = d.transaction("kv").objectStore("kv").get("cards");
+    q.onsuccess = () => ok(q.result || null); q.onerror = () => ng(q.error); }); }catch(e){ return null; } }
+  async function setCache(v){ try{ const d = await db(); await new Promise((ok, ng) => {
+    const t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(v, "cards");
+    t.oncomplete = ok; t.onerror = () => ng(t.error); }); }catch(e){} }
+  function get(path, accept, ms){
+    const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), ms);
+    return fetch(API + "/repos/" + conf.owner + "/" + conf.repo + path + "?t=" + Date.now(),
+      { cache:"no-store", signal: ac.signal, headers:{ "Authorization":"Bearer " + conf.token,
+        "Accept": accept, "X-GitHub-Api-Version":"2022-11-28" } })
+      .then(async r => { if(!r.ok){ const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+                         return await r.text(); })
+      .finally(() => clearTimeout(timer));
+  }
+  function parse(text){
+    const d = JSON.parse(text);
+    if(!d || !Array.isArray(d.books)) throw new Error("データの形が違う");
+    return d;
+  }
+  let started = false;
+  function start(text){
+    if(started) return;
+    const d = parse(text);
+    started = true;
+    window.__ANSHOU_DATA = d;
+    view().innerHTML = "";
+    const s = document.createElement("script");
+    s.textContent = document.getElementById("appMain").textContent;
+    document.body.appendChild(s);
+  }
+  function askKey(why){
+    view().innerHTML = '<div class="card"><div class="book">鍵を入れる</div>'
+      + '<div class="dim" id="bootMsg"></div>'
+      + '<div class="row" style="margin-top:.7rem"><input id="bootTok" type="password" '
+      + 'placeholder="鍵（github_pat_…）" style="flex:1;min-width:12rem;font-size:1rem;padding:.5rem">'
+      + '<button class="primary" id="bootGo">開く</button></div></div>';
+    document.getElementById("bootMsg").textContent = why;
+    document.getElementById("bootGo").onclick = () => {
+      const v = document.getElementById("bootTok").value.trim();
+      if(!v) return;
+      conf.token = v;
+      let keep = {}; try{ keep = JSON.parse(localStorage.getItem(CKEY) || "{}"); }catch(e){}
+      try{ localStorage.setItem(CKEY, JSON.stringify(Object.assign(keep, {owner:conf.owner, repo:conf.repo, path:keep.path || "progress.json", token:v}))); }catch(e){}
+      run();
+    };
+  }
+  async function run(){
+    say("データを確かめている");
+    const c = await getCache();
+    if(!conf.token){ if(c){ try{ start(c.text); return; }catch(e){} }
+      askKey("この端末にはまだ鍵が無い。進み具合の保存に使っている鍵を貼る。"); return; }
+    try{
+      const list = JSON.parse(await get("/contents/", "application/vnd.github+json", c ? 6000 : 20000));
+      const f = list.find(x => x.name === DATA_PATH);
+      if(!f) throw new Error("データのファイルがまだ無い");
+      if(c && c.sha === f.sha){ start(c.text); return; }
+      say("新しいデータを読んでいる");
+      const text = await get("/contents/" + DATA_PATH, "application/vnd.github.raw+json", 90000);
+      parse(text);                 // 形を確かめてから残す
+      await setCache({ sha:f.sha, text:text });
+      start(text);
+    }catch(e){
+      if(started) throw e;
+      if(c){ try{ start(c.text); return; }catch(e2){} }
+      if(e.status === 401 || e.status === 403 || e.status === 404)
+        askKey("この鍵ではデータを読めない（" + e.message + "）。鍵を貼り直す。");
+      else { say("データを読めない（" + e.message + "）。電波を確かめて開き直す。"); }
+    }
+  }
+  run();
+})();
+</script>
+
+</body>
+</html>
