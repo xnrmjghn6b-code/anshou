@@ -537,7 +537,15 @@ function mergeProgress(remote){
     const both = r.lastAt && l.lastAt;
     const rt = both ? r.lastAt : (r.last || ""), lt = both ? l.lastAt : (l.last || "");
     if(rr > lr || (rr === lr && rt > lt)){
-      S.cards[id] = r; changed = true;
+      S.cards[id] = r; changed = true; return;
+    }
+    // 採点が同じでも、訂正の印（fixed）と期日が端末ごとに違うことがある。どの端末でも同じほうを
+    // 選ばないと、保存のたびに相手の期日と入れ替わる（2026-12-02）。印が新しいほう、同じなら期日が早いほう
+    if(rr === lr && rt === lt){
+      const rf = r.fixed || "", lf = l.fixed || "";
+      if(rf > lf || (rf === lf && (r.due || "") < (l.due || ""))){
+        S.cards[id] = r; changed = true;
+      }
     }
   });
   // 参照の判定・外した前提は、表を丸ごと差し替えずに「キー1個ずつ」合わせる。
@@ -648,7 +656,7 @@ async function cloudPull(){
 async function cloudPush(force){
   if(!cloudOn() || cloudBusy) return;
   if(!cloudDirty && !force) return;
-  const text = JSON.stringify(S, null, 1);
+  let text = JSON.stringify(S, null, 1);
   if(text === cloudLast && !force) { cloudDirty = false; return; }
   cloudBusy = true; cloudDirty = false;
   cloudState = "保存中"; paintCloud();
@@ -667,6 +675,7 @@ async function cloudPush(force){
       }
       if((res.status === 409 || res.status === 422) && attempt === 0){
         await cloudPull();           // 別の端末が先に書いた → 取り込んでからもう一度
+        text = JSON.stringify(S, null, 1);   // 取り込んだ分も入れて送る（2026-12-02）
         continue;
       }
       throw new Error(await ghWhy(res));
