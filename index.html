@@ -228,13 +228,7 @@
   .ki .kt{font-size:.76rem;color:var(--dim);margin-bottom:.3rem}
   .ki .kl{padding-left:calc(var(--d) * 1.1em + 1em);text-indent:-1em;overflow-wrap:anywhere}
   .ki .kl b{color:var(--accent)}
-  /* 出所の印（2026-12-03 こもごもさん指示）。判例＝塗りつぶし／解釈＝白抜きの点線。左の列にそろえて一目で分ける */
-  .ki .kr{display:flex;gap:.5em;align-items:baseline}
-  .ki .kr .kl{flex:1;min-width:0}
-  .ki .kg{flex:none;width:2.7em;text-align:center;font-size:.66rem;font-weight:700;line-height:1.5;
-    border-radius:3px;border:1px solid var(--accent)}
-  .ki .kg.han{background:var(--accent);color:var(--onaccent)}
-  .ki .kg.kai{border-style:dashed;color:var(--fg);background:var(--card)}
+  .ki .kai{font-size:.74em;color:var(--dim);margin-left:.2em;white-space:nowrap}
   .check{font-size:.86rem;color:var(--dim);margin-top:.7rem;
     border-left:3px solid var(--line);padding-left:.7rem}
   /* 争いアリ。学説が固まっていないブロックにだけ出す目印（2026-08-08）。
@@ -972,19 +966,17 @@ function kiBox(c){
   if(!c.ki || !c.ki.length) return "";
   const e = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   return c.ki.map(([title, rows]) => {
-    const marked = rows.some(r => /^　*\[(判|解)\]/.test(r));
-    let h = '<div class="ki"><div class="kt">' + (marked ? '規範の組み立て　' : '判例の組み立て　') + e(title) + '</div>';
+    let h = '<div class="ki"><div class="kt">判例の組み立て　' + e(title) + '</div>';
     rows.forEach(r => {
       const d = r.match(/^　*/)[0].length;
-      const g = r.slice(d).match(/^\[(判|解)\]/);
-      const s = g ? r.slice(d + 3) : r.slice(d);
+      /* 末尾の（解）＝判例が言っていない解釈の行。判例の行は印なし（2026-12-03 こもごもさん指示） */
+      const kai = r.endsWith("（解）");
+      const s = kai ? r.slice(d, -3) : r.slice(d);
       const m = s.match(/^([^「」：]{1,24}：)(.*)$/);
-      const line = '<div class="kl" style="--d:' + d + '">'
-         + (m ? '<b>' + e(m[1]) + '</b>' + e(m[2]) : e(s)) + '</div>';
-      h += !g ? line : '<div class="kr"><span class="kg ' + (g[1] === "判" ? 'han">判例' : 'kai">解釈')
-         + '</span>' + line + '</div>';
+      h += '<div class="kl" style="--d:' + d + '">'
+         + (m ? '<b>' + e(m[1]) + '</b>' + e(m[2]) : e(s))
+         + (kai ? '<span class="kai">（解）</span>' : '') + '</div>';
     });
-    if(marked) h += '<div class="kt" style="margin:.4rem 0 0">解釈＝判例が言っていない所</div>';
     return h + '</div>';
   }).join("");
 }
