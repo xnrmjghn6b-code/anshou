@@ -2,12 +2,12 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0c1220"><meta name="apple-mobile-web-app-title" content="論点の星図">
+<meta name="theme-color" content="#14161a"><meta name="apple-mobile-web-app-title" content="論点の星図">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>論点の星図</title></head>
-<body style="margin:0;background:#0c1220;color:#eaf0fa;font:14px/1.65 system-ui,sans-serif">
-<div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;padding:16px;z-index:9;background:#0c1220"></div>
+<body style="margin:0;background:#14161a;color:#e7e8ec;font:14px/1.65 system-ui,sans-serif">
+<div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;padding:16px;z-index:9;background:#14161a"></div>
 <script>
 "use strict";
 /* 起動係：星図のプログラムもデータも公開ページに入れず、非公開の置き場から鍵で読む（暗唱アプリの boot.js と同じ考え方）。
@@ -31,7 +31,7 @@
     const st = document.createElement("style"); st.textContent = d.css; document.head.appendChild(st);
     box.insertAdjacentHTML("beforebegin", d.body); box.remove();
     const s = document.createElement("script"); s.textContent = d.js; document.body.appendChild(s); }
-  function askKey(why){ box.innerHTML = '<div style="max-width:420px;padding:18px;border:1px solid #2c3a55;border-radius:12px;background:#151d2f"><b>鍵を1回だけ貼ってください</b><div id="bm" style="font-size:13px;color:#9fb0c9;margin:6px 0 10px"></div><input id="bt" type="password" autocomplete="off" placeholder="github_pat_…" style="width:100%;font-size:16px;padding:8px;border-radius:8px;border:1px solid #2c3a55;background:#0c1220;color:#fff"><button id="bg" style="margin-top:10px;padding:8px 18px;border-radius:8px;border:1px solid #ffd166;background:none;color:#fff">開く</button></div>';
+  function askKey(why){ box.innerHTML = '<div style="max-width:420px;padding:18px;border:1px solid #2c313a;border-radius:12px;background:#1b1f25"><b>鍵を1回だけ貼ってください</b><div id="bm" style="font-size:13px;color:#9aa1ad;margin:6px 0 10px"></div><input id="bt" type="password" autocomplete="off" placeholder="github_pat_…" style="width:100%;font-size:16px;padding:8px;border-radius:8px;border:1px solid #2c313a;background:#14161a;color:#fff"><button id="bg" style="margin-top:10px;padding:8px 18px;border-radius:8px;border:1px solid #93b4e6;background:none;color:#fff">開く</button></div>';
     document.getElementById("bm").textContent = why;
     document.getElementById("bg").onclick = () => { const v = document.getElementById("bt").value.trim(); if(!v) return; conf.token = v;
       let keep = {}; try{ keep = JSON.parse(localStorage.getItem(CKEY) || "{}"); }catch(e){}
