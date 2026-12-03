@@ -969,13 +969,14 @@ function kiBox(c){
     let h = '<div class="ki"><div class="kt">判例の組み立て　' + e(title) + '</div>';
     rows.forEach(r => {
       const d = r.match(/^　*/)[0].length;
-      /* 末尾の（解）＝判例が言っていない解釈の行。判例の行は印なし（2026-12-03 こもごもさん指示） */
-      const kai = r.endsWith("（解）");
-      const s = kai ? r.slice(d, -3) : r.slice(d);
+      /* 行末の印＝判例でない行の出所：[条]条文 [評]百選の解説・調査官解説・評釈 [教]基本書 [試]出題趣旨・採点実感。
+         判例の行は印なし（2026-12-03 こもごもさん指示） */
+      const kai = (r.match(/\[[条評教試]\]$/) || [""])[0];
+      const s = r.slice(d, r.length - kai.length);
       const m = s.match(/^([^「」：]{1,24}：)(.*)$/);
       h += '<div class="kl" style="--d:' + d + '">'
          + (m ? '<b>' + e(m[1]) + '</b>' + e(m[2]) : e(s))
-         + (kai ? '<span class="kai">（解）</span>' : '') + '</div>';
+         + (kai ? '<span class="kai">' + kai + '</span>' : '') + '</div>';
     });
     return h + '</div>';
   }).join("");
