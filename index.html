@@ -1447,6 +1447,7 @@ function pickSubject(){
 }
 
 /* 1枚ずつ回す。back は終わったときの戻り先（目次から始めたら目次に戻る） */
+let draftNow = null;             // 出題中の書きかけメモを見る口（星図から目次へ飛ぶ前に確かめる）
 function study(queue, back){
   let i = 0;
   // ひとつ前に戻ったときに、そこで付けた判定を取り消せるように、採点前の状態を積んでおく
@@ -1468,6 +1469,7 @@ function study(queue, back){
       const el = document.getElementById("memoIn");
       return el ? el.value : memoDraft;
     };
+    draftNow = () => document.getElementById("ansBox") ? String(memoNow() || "").trim() : "";
     const flushMemo = () => {
       const t = String(memoNow() || "").trim();
       memoDraft = "";
@@ -1830,7 +1832,22 @@ function startToc(bs, from, back){
   if(!q.length){ alert("ここには暗唱するカードがありません（参照だけ）"); return; }
   study(q, back || toc);   // 終わったら来た画面に戻る（質問と回答の一覧から入ったとき用）
 }
+/* 論点の星図から「この論証を目次で開く」で呼ばれる（2026-12-04 こもごもさん要望）。
+   星図は同じ置き場からこのアプリを枠で開いているので、関数を直接呼べる。
+   返り値：true＝開いた／false＝書きかけのメモがあるのでやめた／null＝その論証は目次に無い */
+let tocWant = null;
+window.gomoToc = function(subject, name){
+  const nf = s => String(s).normalize("NFC");
+  const b = DATA.books.find(x => x.cards.length && x.subject === subject && nf(x.name) === nf(name));
+  if(!b) return null;
+  if(draftNow && draftNow()
+     && !confirm("書きかけのメモがあります。目次へ移ると消えます。移りますか？")) return false;
+  tocWant = b;
+  toc();
+  return true;
+};
 function toc(){
+  const want = tocWant; tocWant = null;   // 1回だけ効く。ふだんの目次には影響しない
   setHdr("");                       // 見出しの「目次」ボタンと二重に出さない
   hideRail();
   const t = today();
@@ -1859,8 +1876,8 @@ function toc(){
   const lastId = (S.last && S.last.card) || "";
   const lastCard = lastId ? CARDS.find(x => x.id === lastId) : null;
   const lastBook = lastCard ? lastCard.book.name : "";
-  const lastSub = lastCard ? lastCard.book.subject : "";
-  const lastField = lastCard ? lastCard.book.field : "";
+  // 星図から飛んできたときは、頼まれた論証だけを開いて光らせる（「ここまで」の札はそのまま）
+  const openB = want || (lastCard ? lastCard.book : null);
   let sub = null;
   groups.forEach((g, gi) => {
     // 科目が変わったら、前の科目を閉じて次の科目を開く（科目は既定で畳む）
@@ -1868,7 +1885,7 @@ function toc(){
       if(sub !== null) h += '</details>';
       sub = g.subject;
       const s = subN[sub];
-      h += '<details class="subject"' + (sub === lastSub ? ' open' : '')
+      h += '<details class="subject"' + (openB && sub === openB.subject ? ' open' : '')
          + '><summary>' + esc(sub)
          + '<span class="n">' + s.n + '枚' + (s.due ? '・期日 ' + s.due : '') + '</span></summary>';
     }
@@ -1877,15 +1894,16 @@ function toc(){
     const due = mine.filter(c => S.cards[c.id].due <= t).length;
     // 分野は畳んだ状態で出す（2026-07-30 こもごもさん指示。全部開くと目次が長すぎて見渡せない）
     h += '<details class="field"'
-       + (g.subject === lastSub && g.field === lastField ? ' open' : '') + '><summary>'
+       + (openB && g.subject === openB.subject && g.field === openB.field ? ' open' : '') + '><summary>'
        + esc(g.field) + '<span class="n">' + mine.length + '枚'
        + (due ? '・期日 ' + due : '') + '</span></summary>'
        + '<button class="link" data-g="' + gi + '">この分野を丸ごと出す（'
        + mine.length + '枚）</button>';
     g.books.forEach(b => {
       const here = b.name === lastBook;
-      h += '<div class="tocbook' + (here ? ' here' : '') + '"'
-         + (here ? ' id="tocHere"' : '') + '><button class="nm" data-b="' + esc(b.name) + '">'
+      const tgt = b === openB;
+      h += '<div class="tocbook' + (tgt ? ' here' : '') + '"'
+         + (tgt ? ' id="tocHere"' + (want ? ' data-want="1"' : '') : '') + '><button class="nm" data-b="' + esc(b.name) + '">'
          + esc(b.name) + '</button> <span class="pill">' + (b.rank || '—') + '</span>'
          + (bookReady(b) ? ' <span class="pill case">通し可</span>' : '')
          + (here ? ' <span class="last">ここまで</span>' : '')
@@ -2120,7 +2138,12 @@ paintCloud();
 if(cloudOn()){
   (async () => {
     const changed = await cloudPull();
-    if(changed){ sync(); home(); }
+    if(changed){
+      sync();
+      // 開いた直後に星図から飛んでいたら、読み込みが終わってもホームに戻さない
+      const w = document.querySelector("#tocHere[data-want] [data-b]");
+      if(w){ tocWant = DATA.books.find(b => b.name === w.dataset.b); toc(); } else home();
+    }
     await cloudPush(true);
   })();
 }
