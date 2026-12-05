@@ -587,7 +587,14 @@ function mergeMap(name, remote){
     if((k in S[name]) && !(rt > lt)) return;      // こちらのほうが新しい → 触らない
     if(S[name][k] !== r[k]){ S[name][k] = r[k]; changed = true; }
     if(S[at][k] !== rt){ S[at][k] = rt; changed = true; }
+    // 押したときのカードの指紋も、判断と一緒に受け取る（2026-12-05）。
+    // 相手が指紋を持っていなければ、こちらの指紋も外す（次の sync で付け直す）
+    const hn = name + "H", rh = (remote[hn] || {})[k];
+    S[hn] = S[hn] || {};
+    if(rh !== undefined){ if(S[hn][k] !== rh){ S[hn][k] = rh; changed = true; } }
+    else if(k in S[hn]){ delete S[hn][k]; changed = true; }
   });
+  if(changed) keyVer++;
   return changed;
 }
 
@@ -716,8 +723,79 @@ const LAWS = DATA.laws || {};
    既定は build_cards.py の判定（条文の引き写し・覚える語の指定なし）で、
    こもごもさんが押した結果が常にそれに勝つ。 */
 function isRef(c){
-  if(S.ref && S.ref[c.id] !== undefined) return !!S.ref[c.id];
+  const m = keyedMaps().ref;
+  if(m[c.id] !== undefined) return !!m[c.id];
   return !!c.ref;
+}
+
+/* ---------- 押した判断を、カードの中身の指紋で追いかける（2026-12-05） ----------
+   「参照に回した」「前提に不要」は、カードの番号（科目/論証名#3）を鍵に覚えている。
+   論証のカードを1枚分けると、それ以降の番号が1つずつずれ、判断が隣のカードに付いてしまう
+   （2026-12-05 詐害行為取消で実際に起きた＝詐害意思に付けた「参照」が、分けて新しくできた
+   特則のカードへ移った）。そこで、押したときのカードの指紋（hash）も一緒に覚えておき
+   （refH・nopreH）、番号のほうの中身が変わっていたら、同じ指紋のカードを探して付け直す。
+
+   鍵を書き換えるのではなく、読むときに付け直すだけにしてある。鍵を書き換えると、
+   もう一方の端末に残っている古い鍵が次の同期で戻ってきて、また隣に付くため。
+   - 指紋を持たない古い判断・指紋が合っている判断 → 番号のまま
+   - 指紋が合わない → 同じ指紋のカードが1枚だけあれば、そちらへ（番号のままの判断より強い）
+   - 同じ指紋のカードが無い（中身を直した）→ 番号のまま（今までと同じ）
+   鍵は "id" か "id|id"（前提に不要は、どのカードの前提としてか、の組）。 */
+function followHash(vals, hs, at, cards){
+  vals = vals || {}; hs = hs || {}; at = at || {};
+  const byId = {}, cnt = {}, hid = {};
+  cards.forEach(c => { byId[c.id] = c; cnt[c.hash] = (cnt[c.hash] || 0) + 1; });
+  cards.forEach(c => { if(cnt[c.hash] === 1) hid[c.hash] = c.id; });
+  const cur = k => k.split("|").map(id => byId[id] ? byId[id].hash : "?").join("|");
+  const keys = Object.keys(vals), out = {}, src = {};
+  const stays = k => !hs[k] || hs[k] === cur(k);
+  const dest = k => { const ids = hs[k].split("|").map(h => hid[h]); return ids.every(Boolean) ? ids.join("|") : null; };
+  keys.forEach(k => { if(stays(k)){ out[k] = vals[k]; src[k] = k; } });
+  keys.forEach(k => {
+    if(stays(k)) return;
+    const to = dest(k);
+    if(!to) return;
+    // 行き先にすでに判断があるときは、その場所で押した判断を優先し、
+    // 引っ越してきた判断どうしなら後に押したほうを採る
+    if(!(to in out) || (src[to] !== to && (at[k] || "") > (at[src[to]] || ""))){
+      out[to] = vals[k]; src[to] = k;
+    }
+  });
+  keys.forEach(k => {
+    if(stays(k) || dest(k)) return;
+    if(!(k in out)){ out[k] = vals[k]; src[k] = k; }
+  });
+  return out;
+}
+/* 判断の表が変わるたびに数字を進め、付け直しの結果を使い回す（isRef はカードの数だけ呼ばれる） */
+let keyVer = 0, keyCache = null;
+function keyedMaps(){
+  if(!keyCache || keyCache.v !== keyVer || keyCache.s !== S){
+    keyCache = { v: keyVer, s: S,
+      ref:   followHash(S.ref,   S.refH,   S.refAt,   CARDS),
+      nopre: followHash(S.nopre, S.nopreH, S.nopreAt, CARDS) };
+  }
+  return keyCache;
+}
+function hashKey(key){
+  const by = {};
+  CARDS.forEach(c => { by[c.id] = c.hash; });
+  const hs = key.split("|").map(id => by[id]);
+  return hs.every(Boolean) ? hs.join("|") : null;
+}
+/* 指紋を持たない古い判断に、いまの指紋を付ける（いま見えている付き方を正とする） */
+function backfillHash(){
+  let n = 0;
+  ["ref", "nopre"].forEach(name => {
+    const m = S[name] || {}, h = S[name + "H"] = S[name + "H"] || {};
+    Object.keys(m).forEach(k => {
+      if(h[k]) return;
+      const hk = hashKey(k);
+      if(hk){ h[k] = hk; n++; }
+    });
+  });
+  if(n) keyVer++;
+  return n;
 }
 /* 押した時刻も一緒に残す。端末をまたいだとき、表を丸ごと差し替えるのではなく
    「キー1個ずつ、後に押したほうを採る」ために要る（2026-08-08 バグ修正）。 */
@@ -728,8 +806,13 @@ function stamp(name, k){
 }
 function setRef(id, v){
   S.ref = S.ref || {};
+  S.refH = S.refH || {};
+  // 付け直しで別の番号から来た判断を押し直したときも、押した番号の鍵に書く
   S.ref[id] = v;
+  const hk = hashKey(id);
+  if(hk) S.refH[id] = hk;
   stamp("ref", id);
+  keyVer++;
   save();
 }
 
@@ -781,6 +864,8 @@ function sync(){
   const re = relinkCards(S.cards, CARDS);
   S.cards = re.cards;
   relinked = re.moved;
+  const filled = backfillHash();       // 参照・前提に不要の判断に、カードの指紋を付ける
+  keyVer++;
   CARDS.forEach(c => {
     let st = S.cards[c.id];
     if(!st){
@@ -802,7 +887,7 @@ function sync(){
   Object.keys(S.cards).forEach(id => {   // 消えた論証の進捗は残しておく（害がない）
     if(!CARDS.some(c => c.id === id)) S.cards[id].gone = true;
   });
-  if(fixed || relinked.length) save();
+  if(fixed || relinked.length || filled) save();
   return fixed;
 }
 
@@ -1218,13 +1303,17 @@ function premises(c, withOff){
    鍵は「どのカードの前提としてか」まで含める——第5に第3が要らなくても、
    第6には要ることがあるため。 */
 function preKey(cid, pid){ return cid + "|" + pid; }
-function preOff(cid, pid){ return !!(S.nopre && S.nopre[preKey(cid, pid)]); }
+function preOff(cid, pid){ return !!keyedMaps().nopre[preKey(cid, pid)]; }
 function setPreOff(cid, pid, v){
   S.nopre = S.nopre || {};
+  S.nopreH = S.nopreH || {};
   // 「もどす」でもキーは消さずに 0 を入れる（2026-08-08 バグ修正）。
   // 消すと、もう一方の端末に残っている古い表から次の同期でまた戻ってきてしまう
   S.nopre[preKey(cid, pid)] = v ? 1 : 0;
+  const hk = hashKey(preKey(cid, pid));
+  if(hk) S.nopreH[preKey(cid, pid)] = hk;
   stamp("nopre", preKey(cid, pid));
+  keyVer++;
   save();
 }
 let railOpen = null;
