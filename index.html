@@ -167,6 +167,8 @@
   /* 要件番号（論証mdの @1@）。要件列挙型の規範で「いくつあるか」を目で数えられるようにする。
      本文の色とは変えず、太字と少しの字下げだけで示す（穴・蛍光ペンと役割が混ざらないように） */
   .req{font-weight:600;opacity:.85;margin:0 .05em}
+  /* 道の分かれ目（論証mdの @↳@）。モノクロで控えめに */
+  .br{color:var(--dim);margin-right:.3em}
   /* 判例の引用にあたる部分（注釈で範囲を示したもの） */
   .quote{border-bottom:1px dotted var(--dim)}
   sup.note{font-size:.6em;vertical-align:.5em;color:var(--accent);font-weight:700;
@@ -866,7 +868,10 @@ function emph(s){
                   丸数字にしたのは答案で実際に手書きする記号だから（2026-09-18 こもごもさん判断）。
                   ローマ数字は使えない——論証は Ⅰ Ⅱ を条文の「項」に使っている（実測112か所） */
                .replace(/⦗(\d)⦘/g,
-                        (m, n) => '<b class="req">' + "①②③④⑤⑥⑦⑧⑨"[n-1] + '</b>');
+                        (m, n) => '<b class="req">' + "①②③④⑤⑥⑦⑧⑨"[n-1] + '</b>')
+               /* 道の分かれ目（論証mdの @↳@）。並列の類型のどれか1つに入る場面の行頭に付ける
+                  （2026-12-05 こもごもさん案。番号は要件の数え上げに使っているので別の印にした） */
+               .replace(/⦗↳⦘/g, '<span class="br">↳</span>');
 }
 const MARKS = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモ";
 function holes(s, answers){
