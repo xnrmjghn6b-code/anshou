@@ -171,6 +171,9 @@
      ⚠️ 星図（Tools/論点マップ/星図の画面.html の deco と .br）にも同じ処理がある。
      暗唱アプリと星図は切り離せない（2026-12-05 こもごもさん）＝片方の表示を変えたら、もう片方も同時に直す */
   .br{color:var(--dim);margin-right:.3em}
+  /* カードの中の小見出し（論証mdの行まるごと太字）。道の分かれ目などを見出しで区切る（2026-12-05）。
+     ⚠️ 星図の画面.html の .subh と deco にも同じ処理がある */
+  .subh{font-weight:700;margin:.7em 0 .2em}
   /* 判例の引用にあたる部分（注釈で範囲を示したもの） */
   .quote{border-bottom:1px dotted var(--dim)}
   sup.note{font-size:.6em;vertical-align:.5em;color:var(--accent);font-weight:700;
@@ -940,10 +943,13 @@ function segSentences(s){
 function segs(s){
   /* ラベルを1つも入れていない論証は、自動判定も動かさずそのまま返す
      （導入は論証md側で決める＝入れていないカードの見た目は変わらない） */
-  if(s.indexOf("⦇") < 0) return s;
+  if(s.indexOf("⦇") < 0) return s.replace(/\n?⧼([^⧽]*)⧽\n?/g, '<div class="subh">$1</div>');
   const items = []; let last = null;
   for(let raw of segSentences(s)){
     let lab = null, auto = false, mute = false;
+    /* カードの中の小見出し（論証mdの行まるごと太字 → ⧼…⧽）。別の行に出し、構造ラベルの引き継ぎを切る */
+    const sh = raw.match(/^\s*⧼([^⧽]*)⧽\s*/);
+    if(sh){ items.push({h: sh[1]}); last = null; raw = raw.slice(sh[0].length); }
     const m = raw.match(/⦇([理規限結-])⦈/);
     if(m){
       raw = raw.split(/⦇[理規限結-]⦈/).join("");
@@ -962,7 +968,7 @@ function segs(s){
     else items.push({l:lab, t:t, auto:auto});
     if(!mute) last = lab;
   }
-  return items.map(o => o.l
+  return items.map(o => o.h !== undefined ? '<div class="subh">' + o.h + '</div>' : o.l
     ? '<div class="seg" data-l="' + o.l + '"' + (o.auto ? ' data-auto="1"' : '')
       + '><span class="tag">' + SEG_NAME[o.l] + '</span>' + o.t + '</div>'
     : '<div class="seg seg-plain">' + o.t + '</div>').join("");
