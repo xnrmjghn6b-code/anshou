@@ -1,0 +1,18 @@
+{
+ "id": "/anshou/giron/",
+ "name": "論点星図",
+ "short_name": "論点星図",
+ "start_url": "/anshou/giron/",
+ "scope": "/anshou/giron/",
+ "display": "standalone",
+ "background_color": "#14161a",
+ "theme_color": "#14161a",
+ "lang": "ja",
+ "icons": [
+  {
+   "src": "apple-touch-icon.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}
