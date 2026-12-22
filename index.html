@@ -1047,10 +1047,13 @@ function segs(s){
       for(const a of SEG_AUTO){ if(head.indexOf(a[0]) === 0){ lab = a[1]; auto = true; break; } }
       if(!lab && last){ lab = last; auto = true; }
     }
+    /* 行頭の (1)(2)… は別の規範の始まり。同じラベルが続いても前の帯につながず、改行して出す
+       （2026-12-22 こもごもさん指摘。⚠️ 星図の画面.html の deco にも同じ処理がある） */
+    const num = /^\s*\n\s*\(\d+\)/.test(raw);
     const t = raw.replace(/^[\r\n]+|[\r\n]+$/g, "");
     if(!t) continue;
     const prev = items[items.length-1];
-    if(prev && prev.l === lab) prev.t += t;
+    if(prev && prev.l === lab && !num) prev.t += t;
     else items.push({l:lab, t:t, auto:auto});
     if(!mute) last = lab;
   }
