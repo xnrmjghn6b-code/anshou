@@ -121,6 +121,8 @@
      色は赤（答え・強調）と黄/紫（蛍光ペン）を避けた——同じ画面で意味が衝突するため。 */
   .seg{padding-left:.6rem;margin:.45rem 0;border-left:3px solid transparent}
   .seg-plain{padding-left:0;border-left:0;margin:.2rem 0}
+  /* 手順の段落（論証mdの @手@）。文言を覚えなくてよいので薄く小さく出す */
+  .dim{opacity:.55;font-size:.88em}
   .seg .tag{display:inline-block;font-size:.6rem;font-weight:700;line-height:1.5;
     padding:0 .4em;border-radius:.3em;margin-right:.4em;vertical-align:.14em;
     color:#fff;background:var(--segc);white-space:nowrap}
@@ -1020,8 +1022,14 @@ function segSentences(s){
   for(const ch of s){
     if(ch === "⦅") d++;
     else if(ch === "⦆") d--;
+    if(ch === "⦉" && cur.trim()){ out.push(cur); cur = ""; }  /* 手順の段落の開きの印でも切る */
     cur += ch;
     if(ch === "。" && d <= 0){ out.push(cur); cur = ""; }
+    /* 手順の段落の閉じの印では必ず切る。閉じの記号しか残っていなければ前の文に付ける（次の段落まで薄くしない） */
+    else if(ch === "⦊"){
+      if(out.length && !cur.replace(/<[^>]*>|⟨\d+⟩|[⦆⦊)）」』\s]/g, "")) out[out.length-1] += cur; else out.push(cur);
+      cur = ""; d = 0;
+    }
   }
   if(cur) out.push(cur);
   return out;
@@ -1029,9 +1037,15 @@ function segSentences(s){
 function segs(s){
   /* ラベルを1つも入れていない論証は、自動判定も動かさずそのまま返す
      （導入は論証md側で決める＝入れていないカードの見た目は変わらない） */
-  if(s.indexOf("⦇") < 0) return s.replace(/\n?⧼([^⧽]*)⧽\n?/g, '<div class="subh">$1</div>');
-  const items = []; let last = null;
+  if(s.indexOf("⦇") < 0) return s.replace(/\n?⧼([^⧽]*)⧽\n?/g, '<div class="subh">$1</div>')
+                                  .replace(/⦉([\s\S]*?)⦊/g, '<span class="dim">$1</span>');
+  const items = []; let last = null, te = false;
   for(let raw of segSentences(s)){
+    /* 手順の段落 ⦉…⦊（論証mdの @手@） */
+    if(raw.indexOf("⦉") >= 0) te = true;
+    const dim = te;
+    if(raw.indexOf("⦊") >= 0) te = false;
+    raw = raw.replace(/[⦉⦊]/g, "");
     let lab = null, auto = false, mute = false;
     /* カードの中の小見出し（論証mdの行まるごと太字 → ⧼…⧽）。別の行に出し、構造ラベルの引き継ぎを切る */
     const sh = raw.match(/^\s*⧼([^⧽]*)⧽\s*/);
@@ -1053,14 +1067,14 @@ function segs(s){
     const t = raw.replace(/^[\r\n]+|[\r\n]+$/g, "");
     if(!t) continue;
     const prev = items[items.length-1];
-    if(prev && prev.l === lab && !num) prev.t += t;
-    else items.push({l:lab, t:t, auto:auto});
+    if(prev && prev.l === lab && prev.dim === dim && !num) prev.t += t;
+    else items.push({l:lab, t:t, auto:auto, dim:dim});
     if(!mute) last = lab;
   }
   return items.map(o => o.h !== undefined ? '<div class="subh">' + o.h + '</div>' : o.l
-    ? '<div class="seg" data-l="' + o.l + '"' + (o.auto ? ' data-auto="1"' : '')
+    ? '<div class="seg' + (o.dim ? ' dim' : '') + '" data-l="' + o.l + '"' + (o.auto ? ' data-auto="1"' : '')
       + '><span class="tag">' + SEG_NAME[o.l] + '</span>' + o.t + '</div>'
-    : '<div class="seg seg-plain">' + o.t + '</div>').join("");
+    : '<div class="seg seg-plain' + (o.dim ? ' dim' : '') + '">' + o.t + '</div>').join("");
 }
 /* 注釈の一覧（小さく出す）。判示は答えを見るまで伏せる（規範が漏れるため） */
 /* 段の木（課題 D-20）。1行＝[字下げの深さ][目印：]本文。目印（：の手前）だけ太くする */
