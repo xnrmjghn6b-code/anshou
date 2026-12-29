@@ -365,6 +365,46 @@
     border-radius:0 .4rem .4rem 0;padding:.8rem .9rem;margin:.5rem 0}
   /* 対立構造の中に畳んで添える設例は、通しモードの出題文より小さく出す（読む対象であって解く対象ではない） */
   details.gaku .setsurei{font-size:.82rem;line-height:1.7;padding:.6rem .7rem}
+
+.hl{background:linear-gradient(transparent 60%,#ffefb8 60%)}
+.oya{font-size:.72rem;color:var(--dim);margin:-.3rem 0 .6rem;font-family:"Hiragino Kaku Gothic ProN",sans-serif}
+.toi{--segc:#555b66;background:var(--accent-soft);border-radius:.5rem;padding:.6rem .75rem;margin:.2rem 0 .9rem;line-height:1.75;font-size:.95rem}
+.toi .tag,.seg .tag{display:inline-block;font:700 .6rem/1.5 "Hiragino Kaku Gothic ProN",sans-serif;padding:0 .4em;border-radius:.3em;margin-right:.4em;vertical-align:.14em;color:#fff;background:var(--segc);white-space:nowrap}
+.body{white-space:normal}
+.seg[data-l="例外"]{--segc:#7c5cc4;border-left-color:#7c5cc4}
+.seg[data-l="例"],.seg[data-l="射程"]{--segc:#27808c;border-left-color:#27808c}
+.seg[data-l="反"]{--segc:#a8622a;border-left-color:#a8622a}
+.ko{margin:.5rem 0 0 .5rem;font-size:.95em}
+.no{display:flex;gap:.3rem;margin-top:.25rem}.no>b{flex:none;font-weight:600}.no>div{flex:1}
+.moto{border:1px solid #a9cdb8;background:rgba(63,143,95,.07);border-radius:.45rem;padding:.35rem .6rem .45rem;margin:.35rem 0 .1rem}
+.moto .de{display:block;font:700 .74rem/1.5 "Hiragino Kaku Gothic ProN",sans-serif;color:#3f8f5f}
+.ate{display:flex;gap:.5rem;margin-top:.45rem}.ate>b{flex:none;color:#3f8f5f}.ate>div{flex:1}
+.ate .no:first-child{margin-top:0}
+.gyaku>b{color:#a8622a}
+.baai{margin-top:.45rem;border-top:1px solid #b9c3d6}
+.baai>div{display:flex;gap:.5rem;padding:.4rem 0;border-bottom:1px solid #b9c3d6;line-height:1.65}
+.baai>div>span{flex:1}.baai>div>b{flex:none;width:7.4em;font-weight:400}
+.baai small{display:block;font-size:.72rem;color:var(--dim)}
+.ban{display:inline-block;font:700 .62rem/1.45em "Hiragino Kaku Gothic ProN",sans-serif;width:1.45em;text-align:center;border-radius:50%;background:#2f4b7c;color:#fff;margin:0 .2em;vertical-align:.18em}
+.no .ban{margin:0}
+.suiron{font-size:.68rem;color:var(--mid)}
+.quote{border-bottom:1.5px dotted var(--dim)}
+.kotae{margin-top:.2rem;background:var(--accent-soft);border-radius:8px;padding:.7rem .8rem;font-size:.95rem;line-height:1.75}
+.kotae .kt{font:700 .74rem/1.6 "Hiragino Kaku Gothic ProN",sans-serif;color:var(--accent);margin-bottom:.2rem}
+.kotae p{margin:.3rem 0;line-height:1.85}
+.kotae .tasu{margin-top:.6rem;padding-top:.5rem;border-top:1px dashed #b9c3d6}
+.kotae .tasu .kt{color:#27808c}
+.kotae .tasu .kt b{display:inline-block;width:1.35em;text-align:center;border:1px solid #27808c;border-radius:.3em;line-height:1.25;margin-right:.45em}
+.hyo{margin-top:.35rem;border:1px solid var(--line);border-radius:8px;padding:.65rem .75rem;font:.82rem/1.65 "Hiragino Kaku Gothic ProN",sans-serif}
+.hyo .kumi+.r{margin-top:.5rem;padding-top:.5rem;border-top:1px solid var(--line)}
+.hyo .kumi:first-child+.r{border-top:0;margin-top:0;padding-top:0}
+.hyo .r{display:flex;gap:.45rem;margin:.12rem 0}
+.hyo .r i{flex:none;width:3.4em;font-style:normal;color:var(--dim);font-size:.74rem;padding-top:.1rem}
+.hyo .v{font-weight:700}
+.tatami{margin-top:.8rem;font:.82rem "Hiragino Kaku Gothic ProN",sans-serif;color:var(--dim)}
+.row button{white-space:nowrap}.row .sub{min-width:0!important;padding:.4rem .7rem!important}
+.notes .j{display:block;padding-left:1.1em}
+
 </style>
 
 <!-- 明暗の選択は本体より先に当てる。あとで当てると、暗くしている人の画面が
@@ -863,7 +903,7 @@ function relinkCards(store, cards){
 }
 
 function sync(){
-  let fixed = 0;
+  let fixed = 0, took = 0;
   const re = relinkCards(S.cards, CARDS);
   S.cards = re.cards;
   relinked = re.moved;
@@ -871,6 +911,14 @@ function sync(){
   keyVer++;
   CARDS.forEach(c => {
     let st = S.cards[c.id];
+    if(c.init && (!st || (!st.reps && !st.from))){
+      // 新しい形に作り直したカード：もとのカードの成績を写した状態から始める（2026-12-30）。
+      // 中身は build 側（新しい形.py）が1回だけ計算したもの。期日も固定なので、どの端末で開いても同じになる。
+      // もとのカードの記録（#3 など）は、番号の形が違うのでそのまま残る
+      S.cards[c.id] = Object.assign(JSON.parse(JSON.stringify(c.init)), {hash: c.hash});
+      took++;
+      return;
+    }
     if(!st){
       // 初回は当日から出す（既存の暗唱レーンは大半が期日超過だったため）。
       // 間隔の起点は3日で、最初の採点から伸び始める。
@@ -890,7 +938,7 @@ function sync(){
   Object.keys(S.cards).forEach(id => {   // 消えた論証の進捗は残しておく（害がない）
     if(!CARDS.some(c => c.id === id)) S.cards[id].gone = true;
   });
-  if(fixed || relinked.length || filled) save();
+  if(fixed || took || relinked.length || filled) save();
   return fixed;
 }
 
@@ -983,6 +1031,16 @@ function holes(s, answers){
     return '<span class="hole" data-h="' + i + '">'
          + '<span class="mk">' + mark + '</span>' + esc(a) + '</span>';
   });
+}
+/* 新しい形のカード（問い・規範・理由・例外・射程）。中身の HTML は build 側（新しい形の見本.py）が作る */
+function kumiFront(c){
+  return '<div class="oya">' + c.kumi.oya + '</div>'
+       + (c.kumi.q ? '<div class="toi"><span class="tag">問い</span>' + c.kumi.q + '</div>' : '')
+       + '<div class="body">' + c.kumi.front + '</div>';
+}
+function kumiNotes(c, back){
+  const s = back ? c.kumi.notes_b : c.kumi.notes_f;
+  return s ? '<div class="notes">' + s + '</div>' : '';
 }
 /* 答えを見たとき、問題文の空欄そのものに赤字で答えを入れる（別表に並べない）。
    答えは最初から透明で敷いてあるので、層を入れ替えるだけ＝寸法も改行位置も動かない */
@@ -1214,7 +1272,9 @@ function qaBox(c){
   const rows = (b && b.qa) || [];
   const block = !!(c && c.book);
   // カードのidは「科目/論証#5」。末尾の番号でこのブロック宛ての質問を拾う
-  const n = block ? parseInt(String(c.id || '').split('#')[1], 10) : 0;
+  const n = block ? parseInt(String(c.id || '').split('#')[1].replace("n", ""), 10) : 0;
+  // 新しい形のカードは、1つの質問が2枚以上に付くことがある（r[5]＝付く番号の一覧）
+  const hits = r => r[5] ? r[5].includes(n) : r[0] === n;
   // いま解いているブロックの分に印を付けたうえで、1本の時系列にする。
   // 折りたたみを「このブロックの記録」と「この論証の他の記録」に分けていたが、
   // 似た名前の箱が2つ並んで混乱するとの指摘（2026-08-15）。どこの話かは左の欄で分かる。
@@ -1223,7 +1283,7 @@ function qaBox(c){
   // 論証全体への質問なので、どのカードでも読めるように残す。
   const mark = (list, mine) => list.map(e => Object.assign(e, {mine: mine}));
   const all = byDateDesc(
-    mark(qaEntries(n ? rows.filter(r => r[0] === n) : []), true)
+    mark(qaEntries(n ? rows.filter(hits) : []), true)
       .concat(mark(qaEntries(n ? rows.filter(r => !r[0]) : rows), false)));
   if(!all.length) return "";
   // 既定は閉じる（判例と同じ理由＝答えの直後に広がると判定ボタンが遠くなる）
@@ -1321,7 +1381,13 @@ function premises(c, withOff){
    鍵は「どのカードの前提としてか」まで含める——第5に第3が要らなくても、
    第6には要ることがあるため。 */
 function preKey(cid, pid){ return cid + "|" + pid; }
-function preOff(cid, pid){ return !!keyedMaps().nopre[preKey(cid, pid)]; }
+function preOff(cid, pid){
+  const v = keyedMaps().nopre[preKey(cid, pid)];
+  if(v !== undefined) return !!v;
+  // 新しい形に作り直したカードは、もとのカードで外した分を始めから外しておく（押した結果が勝つ）
+  const c = CARDS.find(x => x.id === cid);
+  return !!(c && c.nopre && c.nopre.includes(pid));
+}
 function setPreOff(cid, pid, v){
   S.nopre = S.nopre || {};
   S.nopreH = S.nopreH || {};
@@ -1601,7 +1667,9 @@ function study(queue, back){
        + '<span class="pill">' + esc(c.book.subject) + '</span>'
        + '<span>' + esc(rankLine(c.book.rank)) + '</span></div>';
     h += '<div class="block">' + esc(c.block) + srcBadge(c) + '</div>';
-    if(c.kind === "cloze"){
+    if(c.kind === "kumi"){
+      h += kumiFront(c) + '<div id="noteBox">' + kumiNotes(c, false) + '</div>';
+    }else if(c.kind === "cloze"){
       h += '<div class="body">' + deco(holes(c.masked, c.answers), c.notes) + '</div>';
       h += '<div id="noteBox">' + noteList(c.notes, false) + '</div>';
     }else{
@@ -1639,14 +1707,19 @@ function study(queue, back){
         memoDraft = memoNow();         // 書きかけのメモは消さない
         clearHoles();
         const nb0 = document.getElementById("noteBox");
-        if(nb0) nb0.innerHTML = noteList(c.notes, false);
+        if(nb0) nb0.innerHTML = c.kind === "kumi" ? kumiNotes(c, false) : noteList(c.notes, false);
         document.getElementById("ansBox").innerHTML = "";
         document.getElementById("reveal").textContent = "答えを見る";
         shown = false;
         return;
       }
       let a = '<div class="ans">';
-      if(c.kind === "cloze"){
+      if(c.kind === "kumi"){
+        fillHoles();
+        const nbk = document.getElementById("noteBox");
+        if(nbk) nbk.innerHTML = kumiNotes(c, true);
+        a += '<div class="kotae">' + c.kumi.ans + '</div>' + c.kumi.hand;
+      }else if(c.kind === "cloze"){
         // 答えは上の問題文の空欄に赤字で入る。ここでは重ねて並べない
         fillHoles(c.answers);
         const nb = document.getElementById("noteBox");
@@ -1936,7 +2009,7 @@ function chipClass(c){
   return "chip ng";
 }
 function blockNo(c, i){
-  const m = /第(\d+)/.exec(c.block);
+  const m = c.kind === "kumi" ? null : /第(\d+)/.exec(c.block);
   return m ? m[1] : String(i + 1);
 }
 function queueOf(bs, from){       // 論証の配列 → 出す順（参照は飛ばす）
