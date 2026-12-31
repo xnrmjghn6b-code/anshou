@@ -98,7 +98,7 @@
   .dim{color:var(--dim);font-size:.82rem;letter-spacing:.02em}
   button{font-family:inherit;font-size:1rem;color:var(--fg);background:var(--card);
     border:1px solid var(--line);border-radius:.5rem;padding:.55rem .9rem;cursor:pointer;
-    max-width:100%;white-space:normal;overflow-wrap:anywhere}   /* 長い論証名のボタンは折り返す（iPhone は放っておくと1行のままはみ出す） */
+    max-width:100%;white-space:normal;overflow-wrap:anywhere}   /* 長い論証名のボタンは折り返す。.row に white-space:nowrap を足さない */
   button:hover{border-color:var(--accent)}
   button.primary{background:var(--accent);color:var(--onaccent);border-color:var(--accent);
     font-weight:600}
@@ -479,7 +479,7 @@
 .hyo .r i{flex:none;width:3.4em;font-style:normal;color:var(--dim);font-size:.74rem;padding-top:.1rem}
 .hyo .v{font-weight:700}
 .tatami{margin-top:.8rem;font:.82rem "Hiragino Kaku Gothic ProN",sans-serif;color:var(--dim)}
-.row button{white-space:nowrap}.row .sub{min-width:0!important;padding:.4rem .7rem!important}
+.row .sub{min-width:0!important;padding:.4rem .7rem!important}
 .notes .j{display:block;padding-left:1.1em}
 
 </style>
