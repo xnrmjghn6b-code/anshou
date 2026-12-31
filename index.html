@@ -375,7 +375,8 @@
   /* 対立構造の中に畳んで添える設例は、通しモードの出題文より小さく出す（読む対象であって解く対象ではない） */
   details.gaku .setsurei{font-size:.82rem;line-height:1.7;padding:.6rem .7rem}
   /* 右下の丸いボタン（2026-12-31 こもごもさん案・課題D-27）。
-     短く押す＝答えを見る／隠す。答えが出ているときに長押し＝5〜1の扇が出て、指を動かして離すと成績が付く。
+     短く押す＝答えを見る／隠す。答えが出ているときに長押し、または押したまま数字のほうへ滑らせる
+     ＝5〜1の扇が出て、指を動かして離すと成績が付く。
      文字も記号も置かない：中が塗られている＝答えは隠れている／輪だけ＝答えが出ている */
   #shade{position:fixed;inset:0;z-index:7;background:#000;opacity:0;pointer-events:none;transition:opacity .15s}
   #shade.on{opacity:.22}
@@ -516,7 +517,7 @@ try{
 <div id="shade"></div>
 <div id="dial" class="hide"><svg viewBox="-110 -110 220 220" aria-hidden="true"><g id="ring"></g>
   <g id="core"><circle class="rim" r="28"/><circle id="dot" r="22"/></g>
-</svg><div id="hit" role="button" tabindex="0" aria-label="答えを見る・隠す。答えが出ているときは長押しで成績"></div></div>
+</svg><div id="hit" role="button" tabindex="0" aria-label="答えを見る・隠す。答えが出ているときは長押しか上に滑らせて成績"></div></div>
 
 <script type="text/plain" id="appMain">
 "use strict";
@@ -1543,10 +1544,17 @@ const setDial = (function(){
     try{ hit.setPointerCapture(id); }catch(_){}
     press.t = .84; wake();
     // 答えを見る前は扇を出さない（見ないまま成績を付けないように）
-    if(ctl.shown()) timer = setTimeout(() => { open = true; $("shade").classList.add("on"); fanOpen(); }, HOLD);
+    if(ctl.shown()) timer = setTimeout(openFan, HOLD);
   });
+  function openFan(){ clearTimeout(timer); open = true; $("shade").classList.add("on"); fanOpen(); }
+  /* 長押しを待たずに開く（2026-12-31 こもごもさん案）：指が丸の外へ、数字のある向きに出たら扇を開く。
+     丸の上（HIT の内側）で離した指は、これまでどおり「押した」のまま */
+  function slide(e){
+    if(!open && ctl && ctl.shown() && Math.hypot(e.clientX-sx, e.clientY-sy) > HIT && pick(e)) openFan();
+  }
   hit.addEventListener("pointermove", e => {
     if(e.pointerId !== id) return;
+    slide(e);
     const dx = e.clientX-sx, dy = e.clientY-sy, l = Math.hypot(dx,dy);
     if(open){
       if(l >= DEAD) went = true;
@@ -1557,6 +1565,7 @@ const setDial = (function(){
   });
   hit.addEventListener("pointerup", e => {
     if(e.pointerId !== id) return;
+    slide(e);                             // 速く払って、途中の動きが届かないまま離したとき
     const was = open, g = was ? pick(e) : null, c = ctl;
     const tap = was ? !went && e.timeStamp-t0 < SLOW : Math.hypot(e.clientX-sx, e.clientY-sy) <= HIT;
     close(g);
