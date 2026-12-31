@@ -1425,6 +1425,9 @@ const ICO = {
 };
 const setDial = (function(){
   const HOLD = 280, DEAD = 30;            // 長押しと見なす時間（ミリ秒）／真ん中の「何もしない」範囲（px）
+  // ゆっくり押しただけの指を「長押しの取り消し」と取り違えない（2026-12-31 こもごもさん報告：答えを隠せなくなる）。
+  // SLOW＝扇が開いても、動かさずこの時間までに離せば短く押したのと同じ／HIT＝離した所が丸の上かどうかの半径（px）
+  const SLOW = 600, HIT = 36;
   // 扇は A0 度から SPAN 度ぶん。5を選んで大きくなっても画面の下に欠けず、1が右に欠けない範囲（丸の高さを変えたら見直す）
   const ANG = {5:193, 4:163, 3:133, 2:103, 1:73}, G = [1,2,3,4,5], A0 = 58, SPAN = 150;
   const $ = id => document.getElementById(id), dial = $("dial"), hit = $("hit"), ring = $("ring");
@@ -1472,7 +1475,7 @@ const setDial = (function(){
   }
   function wake(){ if(!raf) raf = requestAnimationFrame(tick); }
 
-  let ctl = null, id = null, sx, sy, timer, open = false, dead = false, cur = null, later = [];
+  let ctl = null, id = null, sx, sy, timer, t0 = 0, open = false, went = false, cur = null, later = [];
   function paintSel(s){ EL.forEach((e,j) => e.classList.toggle("sel", G[j] === s)); }
   function fanOpen(){
     later.forEach(clearTimeout);
@@ -1523,9 +1526,10 @@ const setDial = (function(){
     wake();
   }
   hit.addEventListener("pointerdown", e => {
-    if(!ctl || id !== null || e.button > 0) return;
+    if(!ctl || e.button > 0) return;
+    if(id !== null){ if(!e.isPrimary) return; close(null); }   // 前の指の「離した」が届かなかったとき、固まらないように
     e.preventDefault();
-    id = e.pointerId; sx = e.clientX; sy = e.clientY; dead = false;
+    id = e.pointerId; sx = e.clientX; sy = e.clientY; t0 = e.timeStamp; went = false;
     try{ hit.setPointerCapture(id); }catch(_){}
     press.t = .84; wake();
     // 答えを見る前は扇を出さない（見ないまま成績を付けないように）
@@ -1535,17 +1539,19 @@ const setDial = (function(){
     if(e.pointerId !== id) return;
     const dx = e.clientX-sx, dy = e.clientY-sy, l = Math.hypot(dx,dy);
     if(open){
+      if(l >= DEAD) went = true;
       const p = l ? 9*(1-Math.exp(-l/60))/l : 0;
       lx.t = dx*p; ly.t = dy*p;
       setSel(pick(e)); wake();
-    }else if(l > 14){ dead = true; clearTimeout(timer); }
+    }else if(l > 14) clearTimeout(timer);
   });
   hit.addEventListener("pointerup", e => {
     if(e.pointerId !== id) return;
     const was = open, g = was ? pick(e) : null, c = ctl;
+    const tap = was ? !went && e.timeStamp-t0 < SLOW : Math.hypot(e.clientX-sx, e.clientY-sy) <= HIT;
     close(g);
     if(!c) return;
-    if(g) c.grade(g); else if(!was && !dead) c.toggle();
+    if(g) c.grade(g); else if(tap) c.toggle();
     paint();
   });
   hit.addEventListener("pointercancel", e => { if(e.pointerId === id) close(null); });
