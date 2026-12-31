@@ -63,6 +63,15 @@
     font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif}
   th,td,.big{font-variant-numeric:tabular-nums}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  /* 指で触る端末では、画面そのものは動かさず、本文（#scr）だけを流す（2026-12-31 こもごもさん報告）。
+     画面ごと流すと、流れている最中の1回目の押しを iPhone がスクロールを止める操作に使ってしまい、
+     端で跳ね返るあいだは fixed の丸もずれるので、スクロールのあと丸が反応しにくかった。
+     丸・条文・前提は #scr の外に置く */
+  @media (hover:none) and (pointer:coarse){
+    html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+    #scr{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+    textarea,input{font-size:16px!important}   /* 16pxより小さいと、押したとき iPhone が画面を拡大し、閉じても戻らない */
+  }
   /* 右下の丸いボタンと、左下の条文・前提に隠れないだけの余白を取る */
   .wrap{max-width:44rem;margin:0 auto;padding:1rem 1rem calc(env(safe-area-inset-bottom) + 10rem)}
   /* タブレット（iPad）では画面に対して本文の面積が小さすぎた（2026-08-06 こもごもさん報告）。
@@ -483,7 +492,7 @@ try{
 }catch(e){}
 </script>
 
-<div class="wrap">
+<div id="scr"><div class="wrap">
   <header>
     <h1><button id="btnHome" aria-label="ホームへ">論証暗唱</button></h1>
     <span class="grow"></span>
@@ -500,7 +509,7 @@ try{
   </div>
 
   <div id="view"></div>
-</div>
+</div></div>
 <div class="railpanel hide" id="railpanel"></div>
 <div class="rail hide" id="rail"></div>
 <div id="shade"></div>
@@ -1913,7 +1922,7 @@ function study(queue, back){
        + '<button class="link" id="toRef" style="padding-left:0">参照に回す</button></div>';
     h += '<div id="ansBox"></div></div>';
     view().innerHTML = h;
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); document.getElementById("scr").scrollTop = 0;
     showRail(c);
     document.getElementById("skip").onclick = () => { flushMemo(); i++; one(); };
     const bk = document.getElementById("back");
