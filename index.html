@@ -97,7 +97,8 @@
   .grow{flex:1}
   .dim{color:var(--dim);font-size:.82rem;letter-spacing:.02em}
   button{font-family:inherit;font-size:1rem;color:var(--fg);background:var(--card);
-    border:1px solid var(--line);border-radius:.5rem;padding:.55rem .9rem;cursor:pointer}
+    border:1px solid var(--line);border-radius:.5rem;padding:.55rem .9rem;cursor:pointer;
+    max-width:100%;white-space:normal;overflow-wrap:anywhere}   /* 長い論証名のボタンは折り返す（iPhone は放っておくと1行のままはみ出す） */
   button:hover{border-color:var(--accent)}
   button.primary{background:var(--accent);color:var(--onaccent);border-color:var(--accent);
     font-weight:600}
